@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Telehealth Member Experience Analysis — Transcarent</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --primary:      #5651BD;
+      --primary-dark: #2C26AC;
+      --primary-50:   #F5F4FB;
+      --primary-100:  #EAE9F6;
+      --primary-200:  #D5D4EE;
+      --bg-page:      #EEEDF5;
+      --bg-white:     #FFFFFF;
+      --text-primary: #18162F;
+      --text-secondary:#2C26AC;
+      --text-tertiary:#4C4A64;
+      --text-muted:   #9290A3;
+      --border:       #D5D4EE;
+      --success-bg:   #EBFAEF;
+      --success-text: #2B7E4D;
+      --warning-bg:   #FFF1D2;
+      --warning-text: #CC9414;
+      --error-bg:     #F4D9D9;
+      --error-text:   #CA4343;
+      --info-bg:      #CCE4F7;
+      --info-text:    #0076D7;
+      --shadow-low:   0 2px 8px rgba(23,17,105,.08);
+      --shadow-mid:   0 4px 20px rgba(23,17,105,.13);
+      --r-s: 6px; --r-m: 8px; --r-l: 12px; --r-xl: 16px; --r-full: 9999px;
+    }
+    body { font-family: 'Outfit', sans-serif; background: var(--bg-page); color: var(--text-primary); min-height: 100vh; }
+    .topbar { position: sticky; top: 0; z-index: 200; background: var(--bg-white); border-bottom: 1px solid var(--border); height: 56px; padding: 0 24px; display: flex; align-items: center; justify-content: space-between; }
+    .topbar-left { display: flex; align-items: center; gap: 10px; }
+    .tc-logo { width: 32px; height: 32px; background: var(--primary); border-radius: var(--r-s); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: #fff; }
+    .topbar-brand { font-size: 16px; font-weight: 700; }
+    .topbar-divider { width: 1px; height: 20px; background: var(--border); margin: 0 4px; }
+    .topbar-doc { font-size: 13px; color: var(--text-tertiary); }
+    .topbar-right { display: flex; align-items: center; gap: 10px; }
+    .updated-tag { font-size: 11px; color: var(--text-muted); background: var(--bg-page); padding: 3px 10px; border-radius: var(--r-full); }
+    .avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--primary); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: #fff; }
+
+    .stepper-wrap { background: var(--bg-white); border-bottom: 1px solid var(--border); padding: 0 24px; overflow-x: auto; }
+    .stepper { display: flex; align-items: stretch; min-width: max-content; }
+    .step-btn { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border: none; background: none; cursor: pointer; font-family: 'Outfit', sans-serif; font-size: 12px; font-weight: 500; color: var(--text-muted); border-bottom: 2px solid transparent; transition: color .15s, border-color .15s; white-space: nowrap; }
+    .step-btn:hover { color: var(--text-primary); }
+    .step-btn.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 600; }
+    .step-btn.done { color: var(--success-text); }
+    .step-num { width: 20px; height: 20px; border-radius: 50%; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; background: var(--bg-page); color: var(--text-muted); }
+    .step-btn.active .step-num { background: var(--primary); color: #fff; }
+    .step-btn.done .step-num { background: var(--success-bg); color: var(--success-text); }
+    .step-sep { color: var(--border); font-size: 16px; align-self: center; }
+
+    .progress-wrap { height: 3px; background: var(--border); position: fixed; top: 56px; left: 0; right: 0; z-index: 199; }
+    .progress-fill { height: 3px; background: var(--primary); transition: width .3s; }
+
+    .page { max-width: 1200px; margin: 0 auto; padding: 28px 24px 80px; }
+    .section-header { margin-bottom: 20px; }
+    .section-title { font-size: 22px; font-weight: 700; color: var(--text-primary); margin-bottom: 4px; }
+    .section-sub { font-size: 13px; color: var(--text-tertiary); }
+
+    .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+    .metric-card { background: var(--bg-white); border-radius: var(--r-l); padding: 18px; box-shadow: var(--shadow-low); }
+    .metric-icon { width: 32px; height: 32px; border-radius: var(--r-m); display: flex; align-items: center; justify-content: center; font-size: 15px; margin-bottom: 10px; }
+    .metric-label { font-size: 10px; font-weight: 600; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 4px; }
+    .metric-value { font-size: 26px; font-weight: 700; line-height: 1.1; margin-bottom: 2px; }
+    .metric-value span { font-size: 14px; font-weight: 400; color: var(--text-tertiary); }
+    .metric-trend { font-size: 11px; }
+    .trend-down { color: var(--error-text); }
+    .trend-up { color: var(--success-text); }
+    .trend-neutral { color: var(--text-muted); }
+
+    .chart-card { background: var(--bg-white); border-radius: var(--r-l); padding: 20px; box-shadow: var(--shadow-low); }
+    .chart-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .chart-title { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+    .chart-legend { display: flex; gap: 14px; font-size: 11px; color: var(--text-tertiary); flex-wrap: wrap; }
+    .legend-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 4px; vertical-align: middle; }
+
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+    .card { background: var(--bg-white); border-radius: var(--r-l); padding: 20px; box-shadow: var(--shadow-low); }
+    .card-title { font-size: 13px; font-weight: 600; color: var(--text-primary); margin-bottom: 12px; display: flex; align-items: center; gap: 7px; }
+
+    /* Migration banner */
+    .migration-banner { background: linear-gradient(135deg, #EAE9F6, #FFF1D2); border-radius: var(--r-l); padding: 16px 20px; margin-bottom: 16px; border-left: 4px solid var(--warning-text); display: flex; gap: 14px; align-items: flex-start; }
+    .migration-banner-icon { width: 36px; height: 36px; background: var(--warning-bg); border-radius: var(--r-m); display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+    .migration-banner h4 { font-size: 13px; font-weight: 700; color: var(--text-primary); margin-bottom: 4px; }
+    .migration-banner p { font-size: 12px; color: var(--text-tertiary); line-height: 1.6; }
+
+    /* Complaint tag table */
+    .tag-table { width: 100%; border-collapse: collapse; }
+    .tag-table th { font-size: 10px; font-weight: 600; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: .4px; padding: 8px 10px; text-align: left; border-bottom: 2px solid var(--border); }
+    .tag-table td { font-size: 12px; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    .tag-table tr:last-child td { border-bottom: none; }
+    .tag-table tr:hover td { background: var(--primary-50); }
+    .tag-name { font-weight: 600; color: var(--text-primary); font-size: 11px; font-family: monospace; }
+    .lift-bar { height: 8px; border-radius: var(--r-full); background: var(--primary); display: inline-block; min-width: 2px; }
+    .rel-pill { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: var(--r-full); }
+    .rel-critical { background: var(--error-bg); color: var(--error-text); }
+    .rel-high { background: var(--warning-bg); color: var(--warning-text); }
+    .rel-medium { background: var(--primary-100); color: var(--primary-dark); }
+    .rel-positive { background: var(--success-bg); color: var(--success-text); }
+    .pct-num { font-size: 12px; font-weight: 600; }
+    .pct-arrow { font-size: 10px; color: var(--text-muted); margin: 0 3px; }
+
+    /* Hyp cards */
+    .hyp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+    .hyp-card { background: var(--bg-white); border-radius: var(--r-l); padding: 18px; box-shadow: var(--shadow-low); border-left: 4px solid transparent; }
+    .hyp-card.unlikely { border-left-color: var(--text-muted); }
+    .hyp-card.partial  { border-left-color: var(--warning-text); }
+    .hyp-card.strong   { border-left-color: var(--primary); }
+    .hyp-card.bug      { border-left-color: var(--error-text); }
+    .hyp-num { font-size: 10px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 5px; }
+    .hyp-title { font-size: 14px; font-weight: 700; color: var(--text-primary); margin-bottom: 6px; }
+    .assessment-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: var(--r-full); margin-bottom: 10px; }
+    .assessment-badge.unlikely { background: var(--bg-page); color: var(--text-muted); }
+    .assessment-badge.partial  { background: var(--warning-bg); color: var(--warning-text); }
+    .assessment-badge.strong   { background: var(--primary-100); color: var(--primary-dark); }
+    .assessment-badge.bug      { background: var(--error-bg); color: var(--error-text); }
+    .hyp-body { font-size: 12px; color: var(--text-tertiary); line-height: 1.6; }
+    .hyp-stat { margin-top: 10px; padding: 7px 10px; background: var(--bg-page); border-radius: var(--r-m); font-size: 11px; font-weight: 600; color: var(--text-primary); }
+    .hyp-stat span { font-weight: 400; color: var(--text-tertiary); }
+
+    /* Classifier */
+    .classifier-grid { display: grid; grid-template-columns: 230px minmax(0,1fr); gap: 14px; }
+    .sidebar-card { background: var(--bg-white); border-radius: var(--r-l); box-shadow: var(--shadow-low); overflow: hidden; }
+    .sidebar-header { padding: 11px 16px; border-bottom: 1px solid var(--primary-100); font-size: 10px; font-weight: 600; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: .5px; }
+    .cat-btn { width: 100%; text-align: left; border: none; background: none; cursor: pointer; padding: 10px 14px; border-bottom: 1px solid var(--primary-100); font-family: 'Outfit', sans-serif; transition: background .12s; }
+    .cat-btn:last-child { border-bottom: none; }
+    .cat-btn:hover { background: var(--primary-50); }
+    .cat-btn.active { background: var(--primary-100); border-left: 3px solid var(--primary); padding-left: 11px; }
+    .cat-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+    .cat-name { font-size: 12px; font-weight: 600; color: var(--text-primary); }
+    .cat-btn.active .cat-name { color: var(--primary-dark); }
+    .cat-pill { font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: var(--r-full); background: var(--primary-100); color: var(--text-tertiary); }
+    .cat-btn.active .cat-pill { background: var(--primary); color: #fff; }
+    .cat-bar-track { height: 3px; background: var(--primary-100); border-radius: var(--r-full); }
+    .cat-bar-fill { height: 3px; border-radius: var(--r-full); background: var(--primary-200); }
+    .cat-btn.active .cat-bar-fill { background: var(--primary); }
+    .cat-lift { font-size: 10px; color: var(--error-text); font-weight: 600; }
+
+    .panel { display: flex; flex-direction: column; gap: 10px; }
+    .panel-header { background: var(--bg-white); border-radius: var(--r-l); padding: 16px 18px; box-shadow: var(--shadow-low); }
+    .panel-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; flex-wrap: wrap; gap: 8px; }
+    .theme-pill { font-size: 11px; font-weight: 600; padding: 4px 12px; border-radius: var(--r-full); border: 1px solid; }
+    .ai-tag { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text-tertiary); }
+    .ai-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success-text); flex-shrink: 0; }
+    .panel-title { font-size: 14px; font-weight: 700; margin-bottom: 2px; }
+    .panel-desc { font-size: 12px; color: var(--text-tertiary); line-height: 1.5; }
+
+    .quote-card { background: var(--bg-white); border-radius: var(--r-l); padding: 14px 16px; box-shadow: var(--shadow-low); border-left: 3px solid transparent; transition: box-shadow .15s; }
+    .quote-card:hover { box-shadow: var(--shadow-mid); }
+    .quote-num { font-size: 10px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px; }
+    .quote-text { font-size: 12px; color: var(--text-primary); line-height: 1.65; margin-bottom: 8px; font-style: italic; }
+    .quote-text::before { content: '\201C'; color: var(--primary); font-size: 16px; font-style: normal; line-height: 0; vertical-align: -3px; margin-right: 2px; }
+    .quote-text::after  { content: '\201D'; color: var(--primary); font-size: 16px; font-style: normal; line-height: 0; vertical-align: -3px; margin-left: 2px; }
+    .quote-footer { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .member-id { font-size: 10px; color: var(--text-tertiary); font-family: monospace; background: var(--bg-page); padding: 2px 7px; border-radius: var(--r-s); }
+    .sentiment-badge { font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: var(--r-full); }
+    .sentiment-badge.negative { background: var(--error-bg); color: var(--error-text); }
+    .sentiment-badge.neutral  { background: var(--warning-bg); color: var(--warning-text); }
+    .sentiment-badge.positive { background: var(--success-bg); color: var(--success-text); }
+    .score-badge { font-size: 10px; color: var(--warning-text); }
+    .conf-tag { font-size: 10px; color: var(--text-muted); margin-left: auto; }
+
+    /* Action plan */
+    .action-grid { display: flex; flex-direction: column; gap: 12px; }
+    .action-card { background: var(--bg-white); border-radius: var(--r-l); padding: 18px; box-shadow: var(--shadow-low); border-left: 4px solid var(--primary); }
+    .action-card.in-progress { border-left-color: var(--warning-text); }
+    .action-card.planned { border-left-color: var(--text-muted); }
+    .action-card.data { border-left-color: var(--info-text); }
+    .action-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 6px; }
+    .action-num { font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: .5px; }
+    .action-status { font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: var(--r-full); flex-shrink: 0; }
+    .status-live { background: var(--success-bg); color: var(--success-text); }
+    .status-progress { background: var(--warning-bg); color: var(--warning-text); }
+    .status-planned { background: var(--bg-page); color: var(--text-muted); }
+    .status-data { background: var(--info-bg); color: var(--info-text); }
+    .action-title { font-size: 14px; font-weight: 700; color: var(--text-primary); margin-bottom: 5px; }
+    .action-body { font-size: 12px; color: var(--text-tertiary); line-height: 1.6; margin-bottom: 10px; }
+    .action-bullets { margin: 0 0 10px 16px; font-size: 12px; color: var(--text-tertiary); line-height: 1.8; }
+    .action-meta { display: flex; gap: 16px; flex-wrap: wrap; padding-top: 10px; border-top: 1px solid var(--border); }
+    .action-meta-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text-tertiary); }
+    .action-meta-item strong { color: var(--text-primary); }
+    .impact-pill { font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: var(--r-full); }
+    .impact-high { background: var(--error-bg); color: var(--error-text); }
+    .impact-medium { background: var(--warning-bg); color: var(--warning-text); }
+
+    /* Timeline */
+    .timeline { display: flex; flex-direction: column; }
+    .timeline-item { display: flex; gap: 14px; }
+    .timeline-spine { display: flex; flex-direction: column; align-items: center; }
+    .timeline-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; margin-top: 2px; }
+    .timeline-line { width: 2px; flex: 1; min-height: 20px; background: var(--border); margin: 3px 0; }
+    .timeline-item:last-child .timeline-line { display: none; }
+    .timeline-content { padding-bottom: 18px; }
+    .timeline-date { font-size: 11px; font-weight: 600; color: var(--text-muted); margin-bottom: 2px; }
+    .timeline-title { font-size: 13px; font-weight: 700; color: var(--text-primary); margin-bottom: 2px; }
+    .timeline-body { font-size: 12px; color: var(--text-tertiary); line-height: 1.5; }
+
+    .loop-diagram { display: flex; flex-direction: column; }
+    .loop-step { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+    .loop-step:last-child { border-bottom: none; }
+    .loop-icon { width: 34px; height: 34px; border-radius: var(--r-m); display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; }
+    .loop-text h4 { font-size: 13px; font-weight: 700; margin-bottom: 2px; }
+    .loop-text p { font-size: 12px; color: var(--text-tertiary); line-height: 1.5; }
+
+    .insight-box { background: var(--primary-100); border-radius: var(--r-l); padding: 14px 18px; margin-top: 14px; }
+    .insight-box h4 { font-size: 13px; font-weight: 700; color: var(--primary-dark); margin-bottom: 5px; display: flex; align-items: center; gap: 6px; }
+    .insight-box p { font-size: 12px; color: var(--text-tertiary); line-height: 1.6; }
+
+    .nav-footer { position: fixed; bottom: 0; left: 0; right: 0; background: var(--bg-white); border-top: 1px solid var(--border); padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; z-index: 100; }
+    .nav-footer-center { font-size: 12px; color: var(--text-muted); }
+    .nav-btn { display: flex; align-items: center; gap: 7px; padding: 9px 20px; border-radius: var(--r-full); border: 1.5px solid var(--border); font-family: 'Outfit', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; transition: all .15s; background: var(--bg-white); color: var(--text-primary); }
+    .nav-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .nav-btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .nav-btn.primary:hover { background: var(--primary-dark); border-color: var(--primary-dark); }
+    .nav-btn:disabled { opacity: .35; cursor: default; pointer-events: none; }
+
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    @media (max-width: 900px) {
+      .metrics { grid-template-columns: repeat(2,1fr); }
+      .hyp-grid, .two-col { grid-template-columns: 1fr; }
+      .classifier-grid { grid-template-columns: 1fr; }
+      .three-col { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-left">
+    <div class="tc-logo">TC</div>
+    <span class="topbar-brand">Transcarent</span>
+    <div class="topbar-divider"></div>
+    <span class="topbar-doc">Telehealth Member Experience Analysis</span>
+  </div>
+  <div class="topbar-right">
+    <span class="updated-tag">Nov 2025 – Mar 2026</span>
+    <div class="avatar">CT</div>
+  </div>
+</header>
+
+<div class="progress-wrap"><div class="progress-fill" id="progressFill" style="width:16.7%"></div></div>
+
+<nav class="stepper-wrap">
+  <div class="stepper">
+    <button class="step-btn active" onclick="goTo(0)" id="step0"><span class="step-num">1</span> Executive Summary</button>
+    <span class="step-sep">›</span>
+    <button class="step-btn" onclick="goTo(1)" id="step1"><span class="step-num">2</span> Root Cause Analysis</button>
+    <span class="step-sep">›</span>
+    <button class="step-btn" onclick="goTo(2)" id="step2"><span class="step-num">3</span> Complaint Tag Trends</button>
+    <span class="step-sep">›</span>
+    <button class="step-btn" onclick="goTo(3)" id="step3"><span class="step-num">4</span> Comment Classifier</button>
+    <span class="step-sep">›</span>
+    <button class="step-btn" onclick="goTo(4)" id="step4"><span class="step-num">5</span> Action Plan</button>
+    <span class="step-sep">›</span>
+    <button class="step-btn" onclick="goTo(5)" id="step5"><span class="step-num">6</span> Measurement Cadence</button>
+  </div>
+</nav>
+
+<!-- ══ SCREEN 1: EXECUTIVE SUMMARY ══════════════════════════════════════════ -->
+<div class="screen active" id="screen0">
+<div class="page">
+  <div class="section-header">
+    <div class="section-title">Executive Summary</div>
+    <div class="section-sub">Telehealth member experience analysis · Nov 2025 – Mar 2026 · 8,026 visits analyzed (Period B)</div>
+  </div>
+
+  <div class="migration-banner">
+    <div class="migration-banner-icon"><i class="ti ti-alert-triangle" style="color:var(--warning-text)"></i></div>
+    <div>
+      <h4>April 2025 Platform Migration — Critical Context</h4>
+      <p>The telehealth product was migrated to a new system in April 2025, changing the UI, routing logic, and infrastructure simultaneously. Survey response rates jumped from ~30% to >50% after migration. A typing indicator bug caused clinicians to end sessions early thinking members had gone idle. Any Period A vs. B comparison is directional, not definitive — multiple variables changed at once.</p>
+    </div>
+  </div>
+
+  <div class="metrics">
+    <div class="metric-card">
+      <div class="metric-icon" style="background:var(--error-bg);color:var(--error-text)"><i class="ti ti-weight"></i></div>
+      <div class="metric-label">Weight Mgmt Avg Rating</div>
+      <div class="metric-value" style="color:var(--error-text)">3.77 <span>/ 5.0</span></div>
+      <div class="metric-trend trend-down">Lowest category — 0.5+ pts below next</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-icon" style="background:var(--error-bg);color:var(--error-text)"><i class="ti ti-chart-line"></i></div>
+      <div class="metric-label">Expectation Setting Complaints</div>
+      <div class="metric-value" style="color:var(--error-text)">20.6<span>%</span></div>
+      <div class="metric-trend trend-down"><i class="ti ti-arrow-up" style="font-size:11px;vertical-align:-1px"></i> Up from 7.1% in Period A (+13.5pp)</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-icon" style="background:var(--warning-bg);color:var(--warning-text)"><i class="ti ti-users"></i></div>
+      <div class="metric-label">Survey Completion (Post-Migration)</div>
+      <div class="metric-value" style="color:var(--warning-text)">&gt;50<span>%</span></div>
+      <div class="metric-trend trend-up"><i class="ti ti-arrow-up" style="font-size:11px;vertical-align:-1px"></i> Up from ~30% pre-April 2025</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-icon" style="background:var(--error-bg);color:var(--error-text)"><i class="ti ti-message-x"></i></div>
+      <div class="metric-label">Clinician Communication Issues</div>
+      <div class="metric-value" style="color:var(--error-text)">12.4<span>%</span></div>
+      <div class="metric-trend trend-down"><i class="ti ti-arrow-up" style="font-size:11px;vertical-align:-1px"></i> Doubled from 6.1% in Period A (2.0x)</div>
+    </div>
+  </div>
+
+  <div class="two-col" style="margin-bottom:16px">
+    <div class="chart-card">
+      <div class="chart-header">
+        <span class="chart-title">Top complaint tags — Period A vs. Period B prevalence</span>
+        <div class="chart-legend">
+          <span><span class="legend-dot" style="background:var(--primary-200)"></span>Period A (n=3,425)</span>
+          <span><span class="legend-dot" style="background:var(--primary)"></span>Period B (n=8,026)</span>
+        </div>
+      </div>
+      <div style="position:relative;height:220px"><canvas id="tagCompareChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <span class="chart-title">CSAT by chief complaint category — avg 1–5 rating</span>
+        <div class="chart-legend">
+          <span><span class="legend-dot" style="background:var(--error-text)"></span>&lt;4.0</span>
+          <span><span class="legend-dot" style="background:var(--warning-text)"></span>4.0–4.5</span>
+          <span><span class="legend-dot" style="background:var(--primary)"></span>&gt;4.5</span>
+        </div>
+      </div>
+      <div style="position:relative;height:220px"><canvas id="complaintRatingChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="card">
+      <div class="card-title"><i class="ti ti-alert-triangle" style="color:var(--error-text)"></i> Biggest complaint movers (Period A → B)</div>
+      <div class="loop-diagram">
+        <div class="loop-step">
+          <div class="loop-icon" style="background:var(--error-bg);color:var(--error-text)"><i class="ti ti-eye-off"></i></div>
+          <div class="loop-text"><h4>Expectation Setting <span style="font-size:11px;color:var(--error-text);font-weight:700">+13.5pp · 2.9x</span></h4><p>Members surprised telehealth can't help — especially GLP-1/weight management and strep requiring diagnostics. Single largest absolute-lift complaint.</p></div>
+        </div>
+        <div class="loop-step">
+          <div class="loop-icon" style="background:var(--warning-bg);color:var(--warning-text)"><i class="ti ti-message-circle-x"></i></div>
+          <div class="loop-text"><h4>Generic / Not Helpful <span style="font-size:11px;color:var(--warning-text);font-weight:700">+7.5pp · 2.0x</span></h4><p>Vague negative feedback. Members found visits unhelpful even when clinically appropriate care was provided.</p></div>
+        </div>
+        <div class="loop-step">
+          <div class="loop-icon" style="background:var(--error-bg);color:var(--error-text)"><i class="ti ti-user-x"></i></div>
+          <div class="loop-text"><h4>Clinician Communication <span style="font-size:11px;color:var(--error-text);font-weight:700">+6.3pp · 2.0x</span></h4><p>Clinician was unclear, dismissive, or hard to understand. Partially explained by typing indicator bug causing early session terminations.</p></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><i class="ti ti-star" style="color:var(--success-text)"></i> High-rated vs. low-rated visit drivers</div>
+      <div class="loop-diagram">
+        <div class="loop-step">
+          <div class="loop-icon" style="background:var(--error-bg);color:var(--error-text)"><i class="ti ti-trending-up"></i></div>
+          <div class="loop-text"><h4>Weight Mgmt/Metabolic — 3.5x over-rep in low-rated</h4><p>3.5x more likely to appear in 1–2 star visits than 4–5 star visits. GLP-1 routing is the primary structural gap.</p></div>
+        </div>
+        <div class="loop-step">
+          <div class="loop-icon" style="background:var(--warning-bg);color:var(--warning-text)"><i class="ti ti-help"></i></div>
+          <div class="loop-text"><h4>General/Non-Specific — 1.6x over-rep in low-rated</h4><p>Telehealth struggles when members present with vague complaints. Clinician may have fewer clear next steps to offer.</p></div>
+        </div>
+        <div class="loop-step">
+          <div class="loop-icon" style="background:var(--success-bg);color:var(--success-text)"><i class="ti ti-check"></i></div>
+          <div class="loop-text"><h4>Skin/Soft Tissue — 0.6x (over-rep in high-rated)</h4><p>Telehealth appears highly effective for skin conditions. Fever/viral and GI also over-represent in satisfied members.</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ══ SCREEN 2: ROOT CAUSE ANALYSIS ════════════════════════════════════════ -->
+<div class="screen" id="screen1">
+<div class="page">
+  <div class="section-header">
+    <div class="section-title">Root Cause Analysis</div>
+    <div class="section-sub">Four hypotheses evaluated against the data. The evidence points to a multi-factorial explanation with structural expectation gaps at the center.</div>
+  </div>
+
+  <div class="hyp-grid">
+    <div class="hyp-card unlikely">
+      <div class="hyp-num">Hypothesis 1</div>
+      <div class="hyp-title">Pure service quality decline</div>
+      <span class="assessment-badge unlikely">Unlikely as primary driver</span>
+      <div class="hyp-body">If raw clinical quality had fallen, we'd expect broad degradation across all complaint types. Instead, the biggest movers are structural (expectation setting, Rx denied, referral-only outcomes) — not clinical skill. Positive clinician communication tags actually grew 3.8x, suggesting individual clinician quality remains strong.</div>
+      <div class="hyp-stat">Positive clinician tag: <span>0.1% → 0.5% (3.8x)</span></div>
+    </div>
+    <div class="hyp-card bug">
+      <div class="hyp-num">Hypothesis 2 — Confirmed bug</div>
+      <div class="hyp-title">Typing indicator bug inflated "visit ended early" complaints</div>
+      <span class="assessment-badge bug">Confirmed — now resolved</span>
+      <div class="hyp-body">The April 2025 migration removed the clinician-side typing indicator. Clinicians occasionally ended sessions early, believing the member had gone idle, when the member was still composing a long message. This directly inflated VISIT_ENDED_EARLY complaints (1.5% → 4.3%, 3.0x). The bug has since been resolved.</div>
+      <div class="hyp-stat">VISIT_ENDED_EARLY: <span>1.5% → 4.3% (3.0x increase)</span></div>
+    </div>
+    <div class="hyp-card partial">
+      <div class="hyp-num">Hypothesis 3</div>
+      <div class="hyp-title">Weight Health / GLP-1 visits pulling down ratings structurally</div>
+      <span class="assessment-badge partial">Confirmed partial contributor</span>
+      <div class="hyp-body">Weight Management/Metabolic has the lowest CSAT (3.77) by a 0.5+ point margin. Members seeking GLP-1 prescriptions complete the full intake, connect with a clinician, and are then told they must separately enroll in the Weight Health Program — an expectation failure. 3.5x more common in low-rated visits than high-rated.</div>
+      <div class="hyp-stat">Weight Mgmt avg: <span>3.77</span> &nbsp;|&nbsp; Rel diff vs high-rated: <span>3.5x</span></div>
+    </div>
+    <div class="hyp-card strong">
+      <div class="hyp-num">Hypothesis 4 — Primary driver</div>
+      <div class="hyp-title">Structural expectation gaps across visit types are the root cause</div>
+      <span class="assessment-badge strong">Strong — supported by data</span>
+      <div class="hyp-body">EXPECTATION_SETTING is the single largest absolute-lift complaint (+13.5pp). Members are consistently surprised telehealth cannot help — for GLP-1, controlled substances, strep requiring diagnostics, and in-person-only conditions. RX_DENIED_OR_WRONG (+4.2pp) and IN_PERSON_REFERRAL_ONLY (+5.6pp) reinforce the same root cause.</div>
+      <div class="hyp-stat">Expectation setting: <span>7.1% → 20.6% (+13.5pp, 2.9x)</span></div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="chart-card">
+      <div class="chart-header">
+        <span class="chart-title">Full CSAT by chief complaint (Nov 2025–Mar 2026, 1–5 scale)</span>
+      </div>
+      <div style="position:relative;height:280px"><canvas id="fullComplaintChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><i class="ti ti-git-branch" style="color:var(--primary)"></i> Over-representation in low-rated visits (rel_diff)</div>
+      <p style="font-size:11px;color:var(--text-muted);margin-bottom:12px">How many times more common each category is in 1–2 star visits vs. 4–5 star visits.</p>
+      <table class="tag-table">
+        <thead><tr><th>Category</th><th>Rel diff</th><th>Signal</th></tr></thead>
+        <tbody>
+          <tr><td class="tag-name">Weight Mgmt / Metabolic</td><td><span class="rel-pill rel-critical">3.5x</span></td><td style="font-size:11px;color:var(--text-muted)">GLP-1 structural gap</td></tr>
+          <tr><td class="tag-name">General / Non-Specific</td><td><span class="rel-pill rel-high">1.6x</span></td><td style="font-size:11px;color:var(--text-muted)">Vague complaints struggle</td></tr>
+          <tr><td class="tag-name">Severe / Escalation-Needed</td><td><span class="rel-pill rel-high">1.4x</span></td><td style="font-size:11px;color:var(--text-muted)">Almost always referred out</td></tr>
+          <tr><td class="tag-name">Mental Health / Substance Use</td><td><span class="rel-pill rel-high">1.4x</span></td><td style="font-size:11px;color:var(--text-muted)">Limited intervention options</td></tr>
+          <tr><td class="tag-name">Upper Respiratory / ENT</td><td><span class="rel-pill rel-medium">1.2x</span></td><td style="font-size:11px;color:var(--text-muted)">High volume amplifies impact</td></tr>
+          <tr><td class="tag-name">Skin / Soft Tissue</td><td><span class="rel-pill rel-positive">0.6x</span></td><td style="font-size:11px;color:var(--text-muted)">Over-rep in high-rated ✓</td></tr>
+          <tr><td class="tag-name">Fever / Viral Syndrome</td><td><span class="rel-pill rel-positive">0.5x</span></td><td style="font-size:11px;color:var(--text-muted)">Telehealth effective ✓</td></tr>
+          <tr><td class="tag-name">Gastrointestinal / Abdominal</td><td><span class="rel-pill rel-positive">0.5x</span></td><td style="font-size:11px;color:var(--text-muted)">Telehealth effective ✓</td></tr>
+        </tbody>
+      </table>
+      <div class="insight-box" style="margin-top:12px">
+        <h4><i class="ti ti-info-circle"></i> Measurement caveat</h4>
+        <p>TRIAGE_OR_QUESTIONNAIRE_ISSUE cannot be measured by complaint-rate methodology — every visit has identical exposure to intake questions. Measuring its true impact requires an A/B test with streamlined vs. current intake.</p>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ══ SCREEN 3: COMPLAINT TAG TRENDS ═══════════════════════════════════════ -->
+<div class="screen" id="screen2">
+<div class="page">
+  <div class="section-header">
+    <div class="section-title">Complaint Tag Trends — Period A vs. Period B</div>
+    <div class="section-sub">LLM-tagged post-visit feedback · Period A: 3,425 visits · Period B: 8,026 visits · Sorted by absolute lift</div>
+  </div>
+
+  <div class="migration-banner" style="margin-bottom:16px">
+    <div class="migration-banner-icon"><i class="ti ti-cpu" style="color:var(--warning-text)"></i></div>
+    <div>
+      <h4>How this data was generated</h4>
+      <p>Each piece of post-visit member feedback was read by an LLM trained on a predefined list of issue categories. A single feedback item can receive multiple tags. Period B likely reflects the post-April 2025 migration timeframe. Tags are sorted by absolute lift — the largest point-increase from A to B.</p>
+    </div>
+  </div>
+
+  <div class="two-col" style="margin-bottom:16px">
+    <div class="chart-card">
+      <div class="chart-header">
+        <span class="chart-title">Top 8 complaint tags by absolute lift (Period A → B)</span>
+      </div>
+      <div style="position:relative;height:260px"><canvas id="liftChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <span class="chart-title">Relative lift — how fast each complaint is growing</span>
+        <div class="chart-legend">
+          <span><span class="legend-dot" style="background:var(--error-text)"></span>≥3x</span>
+          <span><span class="legend-dot" style="background:var(--warning-text)"></span>2–3x</span>
+          <span><span class="legend-dot" style="background:var(--primary)"></span>&lt;2x</span>
+        </div>
+      </div>
+      <div style="position:relative;height:260px"><canvas id="relLiftChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="card">
+      <div class="card-title"><i class="ti ti-trending-up" style="color:var(--error-text)"></i> Negative complaint tags — full table</div>
+      <div style="overflow-x:auto">
+        <table class="tag-table">
+          <thead><tr><th>Tag</th><th>Period A</th><th>Period B</th><th>Abs lift</th><th>Rel lift</th></tr></thead>
+          <tbody id="negTagTable"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><i class="ti ti-bulb" style="color:var(--primary)"></i> What each tag means</div>
+      <div style="overflow-x:auto">
+        <table class="tag-table">
+          <thead><tr><th>Tag</th><th>Plain-language meaning</th></tr></thead>
+          <tbody>
+            <tr><td class="tag-name">EXPECTATION_SETTING</td><td style="font-size:11px;color:var(--text-tertiary)">Poor upfront communication about what telehealth can/cannot do</td></tr>
+            <tr><td class="tag-name">GENERIC_NOT_HELPFUL</td><td style="font-size:11px;color:var(--text-tertiary)">Vague negative feedback; member did not find the visit useful</td></tr>
+            <tr><td class="tag-name">CLINICIAN_COMM_ISSUE</td><td style="font-size:11px;color:var(--text-tertiary)">Clinician was unclear, dismissive, or hard to understand</td></tr>
+            <tr><td class="tag-name">COST_VALUE_DISSATISF.</td><td style="font-size:11px;color:var(--text-tertiary)">Member felt cost did not justify the outcome</td></tr>
+            <tr><td class="tag-name">IN_PERSON_REFERRAL</td><td style="font-size:11px;color:var(--text-tertiary)">Visit ended with only a referral to in-person care, no direct help</td></tr>
+            <tr><td class="tag-name">RX_DENIED_OR_WRONG</td><td style="font-size:11px;color:var(--text-tertiary)">Prescription was denied, incorrect, or unavailable via telehealth</td></tr>
+            <tr><td class="tag-name">VISIT_ENDED_EARLY</td><td style="font-size:11px;color:var(--text-tertiary)">Session terminated before member finished (typing timeout bug)</td></tr>
+            <tr><td class="tag-name">TRIAGE/INTAKE_ISSUE</td><td style="font-size:11px;color:var(--text-tertiary)">Intake questions felt repetitive, irrelevant, or burdensome</td></tr>
+            <tr><td class="tag-name">APP_UX_ISSUE</td><td style="font-size:11px;color:var(--text-tertiary)">Poor interface design or confusing navigation (6.6x — fastest growing)</td></tr>
+            <tr><td class="tag-name">DIAGNOSTICS_UNAVAIL.</td><td style="font-size:11px;color:var(--text-tertiary)">Required lab/diagnostic unavailable (e.g. strep test)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="insight-box">
+        <h4><i class="ti ti-info-circle"></i> Analyst note on RX_DENIED_OR_WRONG</h4>
+        <p>This tag captures both true prescription errors AND cases where a prescription was simply not available via telehealth (GLP-1, controlled substances). These are very different problems. Transcript-level review is needed to segment them before drawing product conclusions.</p>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ══ SCREEN 4: COMMENT CLASSIFIER ═════════════════════════════════════════ -->
+<div class="screen" id="screen3">
+<div class="page">
+  <div class="section-header">
+    <div class="section-title">AI-Powered Comment Classifier</div>
+    <div class="section-sub">Post-visit member feedback auto-categorized by LLM into friction themes. Real complaint tags from Nov 2025–Mar 2026 data.</div>
+  </div>
+
+  <div class="metrics" style="margin-bottom:18px">
+    <div class="metric-card">
+      <div class="metric-icon" style="background:var(--primary-100);color:var(--primary)"><i class="ti ti-messages"></i></div>
+      <div class="metric-label">Period B visits analyzed</div>
+      <div class="metric-value">8,026</div>
+      <div class="metric-trend trend-neutral">Nov 2025 – Mar 2026</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-icon" style="background:var(--error-bg);color:var(--error-text)"><i class="ti ti-trending-up"></i></div>
+      <div class="metric-label">Top complaint rate (B)</div>
+      <div class="metric-value" style="color:var(--error-text)">20.6<span>%</span></div>
+      <div class="metric-trend trend-down">Expectation setting — up from 7.1%</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-icon" style="background:var(--success-bg);color:var(--success-text)"><i class="ti ti-brain"></i></div>
+      <div class="metric-label">Themes classified</div>
+      <div class="metric-value">5</div>
+      <div class="metric-trend trend-neutral">LLM auto-tagged</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-icon" style="background:var(--warning-bg);color:var(--warning-text)"><i class="ti ti-star"></i></div>
+      <div class="metric-label">Lowest category avg</div>
+      <div class="metric-value" style="color:var(--error-text)">3.77 <span>/ 5</span></div>
+      <div class="metric-trend trend-down">Weight Mgmt / Metabolic</div>
+    </div>
+  </div>
+
+  <div class="classifier-grid">
+    <nav class="sidebar-card" aria-label="Feedback themes"><div class="sidebar-header">Complaint themes</div><div id="catList"></div></nav>
+    <section class="panel" id="quotePanel" aria-live="polite"></section>
+  </div>
+</div>
+</div>
+
+<!-- ══ SCREEN 5: ACTION PLAN ════════════════════════════════════════════════ -->
+<div class="screen" id="screen4">
+<div class="page">
+  <div class="section-header">
+    <div class="section-title">Action Plan — 5 Highest-Priority Opportunities</div>
+    <div class="section-sub">Recommended next steps based on the Nov 2025–Mar 2026 data analysis, sorted by likely impact on member satisfaction.</div>
+  </div>
+
+  <div class="action-grid">
+    <div class="action-card">
+      <div class="action-header">
+        <div class="action-num">Opportunity 1 — Highest impact</div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <span class="impact-pill impact-high">High impact</span>
+          <span class="action-status status-live"><i class="ti ti-circle-check" style="font-size:12px;vertical-align:-1px"></i> Priority action</span>
+        </div>
+      </div>
+      <div class="action-title">GLP-1 / Weight Management — Early-exit routing at intake</div>
+      <div class="action-body">Weight Management/Metabolic is the lowest-rated category (3.77 avg) by a 0.5+ point margin, and 3.5x more common in low-rated visits. Members seeking GLP-1 prescriptions complete full intake, connect with a clinician, and are then told telehealth cannot prescribe GLP-1 and they must separately enroll in the Weight Health Program. This is a structural expectation failure.</div>
+      <ul class="action-bullets">
+        <li>Add early-exit logic at chief complaint intake to detect weight management or GLP-1 intent</li>
+        <li>Redirect the member to the Weight Health Program immediately — before they complete the questionnaire</li>
+        <li>Surface clear messaging that GLP-1 prescriptions require the Weight Health Program specifically</li>
+        <li>Track reduction in Weight Mgmt low-star ratings and EXPECTATION_SETTING tag prevalence</li>
+      </ul>
+      <div class="action-meta">
+        <span class="action-meta-item"><i class="ti ti-chart-bar"></i> <strong>Likely impact:</strong> Immediate rating improvement for a concentrated pain point</span>
+        <span class="action-meta-item"><i class="ti ti-tag"></i> <strong>Tags addressed:</strong> EXPECTATION_SETTING, RX_DENIED_OR_WRONG, RX_POLICY_LIMITATION</span>
+      </div>
+    </div>
+
+    <div class="action-card in-progress">
+      <div class="action-header">
+        <div class="action-num">Opportunity 2</div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <span class="impact-pill impact-high">High impact</span>
+          <span class="action-status status-progress"><i class="ti ti-clock" style="font-size:12px;vertical-align:-1px"></i> Near-term</span>
+        </div>
+      </div>
+      <div class="action-title">Strep / Diagnostics — Surface expectation messaging upfront</div>
+      <div class="action-body">DIAGNOSTICS_UNAVAILABLE grew 3.5x (0.3% → 1.0%) and EXPECTATION_SETTING is the #1 mover (+13.5pp). Members with sore throat complaints expect antibiotic prescriptions, but telehealth cannot prescribe without a lab-confirmed strep test result. Members discover this limitation only after completing intake.</div>
+      <ul class="action-bullets">
+        <li>When strep throat or sore throat is the chief complaint, surface a clear pre-visit message</li>
+        <li>Explain upfront that a lab result is required before antibiotics can be prescribed</li>
+        <li>Provide guidance on how to get a rapid strep test (urgent care, pharmacy) if needed</li>
+        <li>Measure reduction in DIAGNOSTICS_UNAVAILABLE and EXPECTATION_SETTING tags for this chief complaint</li>
+      </ul>
+      <div class="action-meta">
+        <span class="action-meta-item"><i class="ti ti-chart-bar"></i> <strong>Likely impact:</strong> Reduced frustration for members expecting antibiotic prescriptions</span>
+        <span class="action-meta-item"><i class="ti ti-tag"></i> <strong>Tags addressed:</strong> EXPECTATION_SETTING, DIAGNOSTICS_UNAVAILABLE</span>
+      </div>
+    </div>
+
+    <div class="action-card planned">
+      <div class="action-header">
+        <div class="action-num">Opportunity 3</div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <span class="impact-pill impact-high">High impact</span>
+          <span class="action-status status-planned">Planned — transcript review</span>
+        </div>
+      </div>
+      <div class="action-title">Clinician Communication Quality — Transcript review and clinical briefing</div>
+      <div class="action-body">CLINICIAN_COMMUNICATION_ISSUE doubled between periods (6.1% → 12.4%, 2.0x). This is the most significant trend in the data. The cause is unknown — it could reflect actual quality degradation, the typing indicator bug, platform changes affecting communication UX, or increased visibility from higher survey response rates. Root cause must be determined before product intervention.</div>
+      <ul class="action-bullets">
+        <li>Pull a random sample of transcripts tagged CLINICIAN_COMMUNICATION_ISSUE from Period B</li>
+        <li>Identify patterns: rudeness, brevity, clinical inaccuracy, or abrupt session endings (bug-related)</li>
+        <li>Separate bug-related session endings (typing indicator) from genuine communication quality issues</li>
+        <li>Brief clinical leadership on patterns found; determine if coaching, tooling, or process changes are needed</li>
+      </ul>
+      <div class="action-meta">
+        <span class="action-meta-item"><i class="ti ti-chart-bar"></i> <strong>Likely impact:</strong> Doubled complaint rate is the most significant trend — highest leverage if actionable</span>
+        <span class="action-meta-item"><i class="ti ti-tag"></i> <strong>Tags addressed:</strong> CLINICIAN_COMMUNICATION_ISSUE, VISIT_ENDED_EARLY, CLINICIAN_COMPETENCE_CONCERN</span>
+      </div>
+    </div>
+
+    <div class="action-card planned">
+      <div class="action-header">
+        <div class="action-num">Opportunity 4</div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <span class="impact-pill impact-medium">Medium impact</span>
+          <span class="action-status status-planned">Planned — UX redesign</span>
+        </div>
+      </div>
+      <div class="action-title">Referral-Only Visit Experience — Redesign the "we can't help" outcome</div>
+      <div class="action-body">IN_PERSON_REFERRAL_ONLY grew from 2.9% to 8.4% (2.9x). Members are frustrated when telehealth ends a visit with only a referral to in-person care and no direct help. This is particularly damaging when members feel the reason is telehealth's limitation, not their clinical situation.</div>
+      <ul class="action-bullets">
+        <li>Redesign the referral-only visit ending with structured next steps and direct links to in-person options</li>
+        <li>Include explicit acknowledgment that telehealth's scope limitation is the reason — not the member's condition</li>
+        <li>Surface nearby urgent care, specialist scheduling, or care navigation as immediate next steps</li>
+        <li>Consider offering a partial refund or credit for members who received no actionable care</li>
+      </ul>
+      <div class="action-meta">
+        <span class="action-meta-item"><i class="ti ti-chart-bar"></i> <strong>Likely impact:</strong> Reduces frustration for members who only received a referral</span>
+        <span class="action-meta-item"><i class="ti ti-tag"></i> <strong>Tags addressed:</strong> IN_PERSON_REFERRAL_ONLY, COST_VALUE_DISSATISFACTION, REFERRAL_UNAVAILABLE</span>
+      </div>
+    </div>
+
+    <div class="action-card data">
+      <div class="action-header">
+        <div class="action-num">Opportunity 5 — Data / Analytics</div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <span class="impact-pill impact-medium">Analytical</span>
+          <span class="action-status status-data"><i class="ti ti-chart-dots" style="font-size:12px;vertical-align:-1px"></i> Data work</span>
+        </div>
+      </div>
+      <div class="action-title">Split Upper Respiratory / ENT Category for Actionable Sub-Analysis</div>
+      <div class="action-body">Upper Respiratory / ENT has 2,081 visits — the largest category by far, and still over-represented in low-rated visits at 1.2x. At this volume, a modest rel_diff is highly impactful. But the category is too broad for targeted action: flu/fever, strep/throat, ear/sinus, cough, and other conditions have very different telehealth success rates and appropriate next steps.</div>
+      <ul class="action-bullets">
+        <li>Work with the data team to subdivide Upper Respiratory / ENT into: flu/fever, strep/throat, ear/sinus, cough, other</li>
+        <li>Re-run the complaint rate and rel_diff analysis for each sub-category</li>
+        <li>Identify which sub-conditions are driving the 1.2x over-representation in low-rated visits</li>
+        <li>Use findings to scope targeted expectation-setting messaging for strep/throat specifically</li>
+      </ul>
+      <div class="action-meta">
+        <span class="action-meta-item"><i class="ti ti-chart-bar"></i> <strong>Likely impact:</strong> Unlocks actionable analysis from the highest-volume visit category</span>
+        <span class="action-meta-item"><i class="ti ti-users"></i> <strong>Owner:</strong> Data team + Product</span>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ══ SCREEN 6: MEASUREMENT CADENCE ════════════════════════════════════════ -->
+<div class="screen" id="screen5">
+<div class="page">
+  <div class="section-header">
+    <div class="section-title">Measurement Cadence &amp; Analytical Limitations</div>
+    <div class="section-sub">How to continue this analysis responsibly — and what the data cannot yet tell us.</div>
+  </div>
+
+  <div class="two-col" style="margin-bottom:16px">
+    <div class="card">
+      <div class="card-title"><i class="ti ti-calendar-stats" style="color:var(--primary)"></i> Closed-loop analytics process</div>
+      <div class="loop-diagram">
+        <div class="loop-step">
+          <div class="loop-icon" style="background:var(--primary-100);color:var(--primary)"><i class="ti ti-messages"></i></div>
+          <div class="loop-text"><h4>1. Quarterly data pull</h4><p>Analytics exports post-visit CSAT ratings + verbatim feedback. LLM classifier re-tags all feedback against updated complaint taxonomy.</p></div>
+        </div>
+        <div class="loop-step">
+          <div class="loop-icon" style="background:var(--warning-bg);color:var(--warning-text)"><i class="ti ti-analyze"></i></div>
+          <div class="loop-text"><h4>2. Complaint tag trend review</h4><p>Compare prevalence across rolling periods. Flag tags with rel_lift &gt;2x or abs_lift &gt;3pp as priority signals requiring transcript review.</p></div>
+        </div>
+        <div class="loop-step">
+          <div class="loop-icon" style="background:var(--error-bg);color:var(--error-text)"><i class="ti ti-search"></i></div>
+          <div class="loop-text"><h4>3. Transcript deep-dive on priority tags</h4><p>For each priority tag, pull 20–30 verbatim transcripts. Identify specific failure patterns. Separate product/routing issues from clinical quality issues.</p></div>
+        </div>
+        <div class="loop-step">
+          <div class="loop-icon" style="background:var(--success-bg);color:var(--success-text)"><i class="ti ti-list-check"></i></div>
+          <div class="loop-text"><h4>4. Prioritize and ship</h4><p>Product opportunities scored by CSAT impact and complexity. Routing/expectation fixes fast-tracked. Clinical briefing cadence set for communication issues.</p></div>
+        </div>
+        <div class="loop-step">
+          <div class="loop-icon" style="background:var(--primary-100);color:var(--primary)"><i class="ti ti-refresh"></i></div>
+          <div class="loop-text"><h4>5. Measure and iterate</h4><p>Post-launch: track complaint tag prevalence and CSAT for targeted categories. Compare against pre-launch baseline. Document what moved and why.</p></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><i class="ti ti-alert-triangle" style="color:var(--warning-text)"></i> Analytical limitations — what this data cannot tell us</div>
+      <div class="loop-diagram">
+        <div class="loop-step">
+          <div class="loop-icon" style="background:var(--warning-bg);color:var(--warning-text)"><i class="ti ti-arrows-shuffle"></i></div>
+          <div class="loop-text"><h4>Platform migration confounds comparisons</h4><p>UI, routing logic, survey prompt, and infrastructure all changed in April 2025 simultaneously. Period A vs. B differences are directional signals, not definitive causal conclusions.</p></div>
+        </div>
+        <div class="loop-step">
+          <div class="loop-icon" style="background:var(--warning-bg);color:var(--warning-text)"><i class="ti ti-user-question"></i></div>
+          <div class="loop-text"><h4>Survey self-selection bias</h4><p>Dissatisfied members are more likely to leave comments. Positive tags (OVERALL_POSITIVE_EXPERIENCE: 0.2%) are almost certainly undercounted — most satisfied members don't respond.</p></div>
+        </div>
+        <div class="loop-step">
+          <div class="loop-icon" style="background:var(--primary-100);color:var(--primary)"><i class="ti ti-cpu"></i></div>
+          <div class="loop-text"><h4>LLM categorization is imperfect</h4><p>Complaint tags were assigned by AI. Miscategorization is possible for ambiguous or multi-issue visits. Treat tag prevalence as directional, not exact.</p></div>
+        </div>
+        <div class="loop-step">
+          <div class="loop-icon" style="background:var(--error-bg);color:var(--error-text)"><i class="ti ti-layers-intersect"></i></div>
+          <div class="loop-text"><h4>GLP-1 signal is embedded across multiple tags</h4><p>Weight management dissatisfaction likely inflates EXPECTATION_SETTING, RX_DENIED_OR_WRONG, COST_VALUE_DISSATISFACTION, and IN_PERSON_REFERRAL_ONLY simultaneously. True GLP-1 frustration volume is larger than any single tag suggests.</p></div>
+        </div>
+        <div class="loop-step">
+          <div class="loop-icon" style="background:var(--bg-page);color:var(--text-muted)"><i class="ti ti-flask"></i></div>
+          <div class="loop-text"><h4>Intake experience cannot be measured without A/B test</h4><p>TRIAGE_OR_QUESTIONNAIRE_ISSUE appears in every visit identically — there's no contrast group. True impact on CSAT requires a controlled experiment: streamlined intake vs. current intake.</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="three-col">
+    <div class="card">
+      <div class="card-title"><i class="ti ti-thumb-up" style="color:var(--success-text)"></i> Positive signals to watch</div>
+      <table class="tag-table">
+        <thead><tr><th>Tag</th><th>A → B</th><th>Rel</th></tr></thead>
+        <tbody>
+          <tr><td class="tag-name" style="font-size:10px">OVERALL_POSITIVE_EXPERIENCE</td><td style="font-size:11px">0.03% → 0.2%</td><td><span class="rel-pill rel-positive">6.8x</span></td></tr>
+          <tr><td class="tag-name" style="font-size:10px">POSITIVE_CLINICIAN_COMM</td><td style="font-size:11px">0.1% → 0.5%</td><td><span class="rel-pill rel-positive">3.8x</span></td></tr>
+          <tr><td class="tag-name" style="font-size:10px">POSITIVE_CONVENIENCE_SPEED</td><td style="font-size:11px">0.06% → 0.1%</td><td><span class="rel-pill rel-positive">2.1x</span></td></tr>
+          <tr><td class="tag-name" style="font-size:10px">POSITIVE_EFFECTIVE_TREATMENT</td><td style="font-size:11px">0.03% → 0.07%</td><td><span class="rel-pill rel-positive">2.6x</span></td></tr>
+        </tbody>
+      </table>
+      <p style="font-size:11px;color:var(--text-muted);margin-top:10px;line-height:1.5">Positive tags are rare — most satisfied members don't comment. When they do, it centers on excellent clinician communication: the highest-leverage dimension of member satisfaction.</p>
+    </div>
+    <div class="card">
+      <div class="card-title"><i class="ti ti-test-pipe" style="color:var(--primary)"></i> Experiment proposals</div>
+      <div class="loop-diagram">
+        <div class="loop-step" style="padding:8px 0">
+          <div class="loop-icon" style="background:var(--primary-100);color:var(--primary);width:28px;height:28px;font-size:13px"><i class="ti ti-a-b"></i></div>
+          <div class="loop-text"><h4 style="font-size:12px">Streamlined intake A/B test</h4><p>Only way to measure true impact of repetitive intake on CSAT. Test group: reduced intake questions. Control: current flow.</p></div>
+        </div>
+        <div class="loop-step" style="padding:8px 0">
+          <div class="loop-icon" style="background:var(--warning-bg);color:var(--warning-text);width:28px;height:28px;font-size:13px"><i class="ti ti-eye"></i></div>
+          <div class="loop-text"><h4 style="font-size:12px">"What to Expect" screen test</h4><p>Measure whether upfront scope messaging reduces EXPECTATION_SETTING and RX_DENIED_OR_WRONG complaints post-launch.</p></div>
+        </div>
+        <div class="loop-step" style="padding:8px 0">
+          <div class="loop-icon" style="background:var(--success-bg);color:var(--success-text);width:28px;height:28px;font-size:13px"><i class="ti ti-route"></i></div>
+          <div class="loop-text"><h4 style="font-size:12px">GLP-1 early-exit routing</h4><p>Compare Weight Mgmt CSAT before vs. after early-exit logic. Track reduction in expectation-setting complaints for this cohort specifically.</p></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><i class="ti ti-calendar" style="color:var(--primary)"></i> Suggested review cadence</div>
+      <div class="timeline" style="margin-top:4px">
+        <div class="timeline-item">
+          <div class="timeline-spine"><div class="timeline-dot" style="background:var(--error-text)"></div><div class="timeline-line"></div></div>
+          <div class="timeline-content"><div class="timeline-date">Immediate</div><div class="timeline-title">GLP-1 early-exit routing</div><div class="timeline-body">Highest ROI. Structural fix with concentrated pain point.</div></div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-spine"><div class="timeline-dot" style="background:var(--warning-text)"></div><div class="timeline-line"></div></div>
+          <div class="timeline-content"><div class="timeline-date">30 days</div><div class="timeline-title">Transcript review — clinician communication</div><div class="timeline-body">Pull 30 transcripts tagged CLINICIAN_COMMUNICATION_ISSUE. Brief clinical leadership.</div></div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-spine"><div class="timeline-dot" style="background:var(--warning-text)"></div><div class="timeline-line"></div></div>
+          <div class="timeline-content"><div class="timeline-date">Q3 2026</div><div class="timeline-title">Strep/diagnostics expectation messaging</div><div class="timeline-body">Surface upfront messaging for sore throat chief complaints.</div></div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-spine"><div class="timeline-dot" style="background:var(--primary)"></div><div class="timeline-line"></div></div>
+          <div class="timeline-content"><div class="timeline-date">Q3 2026</div><div class="timeline-title">Quarterly data review (first iteration)</div><div class="timeline-body">Re-run tag trend analysis. Compare Period B baseline vs. post-action metrics.</div></div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-spine"><div class="timeline-dot" style="background:var(--info-text)"></div></div>
+          <div class="timeline-content"><div class="timeline-date">Q4 2026</div><div class="timeline-title">URE sub-category split + intake A/B test</div><div class="timeline-body">Unlock sub-category analysis and begin designing controlled intake experiment.</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<footer class="nav-footer">
+  <button class="nav-btn" id="backBtn" onclick="navigate(-1)" disabled><i class="ti ti-arrow-left"></i> Back</button>
+  <span class="nav-footer-center" id="stepLabel">Step 1 of 6 — Executive Summary</span>
+  <button class="nav-btn primary" id="nextBtn" onclick="navigate(1)">Continue <i class="ti ti-arrow-right"></i></button>
+</footer>
+
+<script>
+const STEPS = ['Executive Summary','Root Cause Analysis','Complaint Tag Trends','Comment Classifier','Action Plan','Measurement Cadence'];
+let current = 0;
+
+function goTo(i) {
+  document.querySelectorAll('.screen').forEach((s,idx) => s.classList.toggle('active', idx===i));
+  document.querySelectorAll('.step-btn').forEach((b,idx) => {
+    b.classList.remove('active','done');
+    if(idx===i) b.classList.add('active');
+    else if(idx<i) b.classList.add('done');
+  });
+  document.getElementById('progressFill').style.width = ((i+1)/6*100)+'%';
+  document.getElementById('backBtn').disabled = i===0;
+  const isDone = i===5;
+  document.getElementById('nextBtn').disabled = isDone;
+  document.getElementById('nextBtn').innerHTML = isDone
+    ? 'Done <i class="ti ti-check"></i>'
+    : 'Continue <i class="ti ti-arrow-right"></i>';
+  document.getElementById('stepLabel').textContent = `Step ${i+1} of 6 — ${STEPS[i]}`;
+  current = i;
+  window.scrollTo({top:0,behavior:'smooth'});
+  if(i===0 && !chartsBuilt.s0) buildS0Charts();
+  if(i===1 && !chartsBuilt.s1) buildS1Charts();
+  if(i===2 && !chartsBuilt.s2) buildS2Charts();
+  if(i===3 && !chartsBuilt.classifier) buildClassifier();
+}
+function navigate(dir) { goTo(Math.max(0, Math.min(5, current+dir))); }
+
+// ── DATA ──────────────────────────────────────────────────────────────────────
+const NEG_TAGS = [
+  {tag:'EXPECTATION_SETTING',    a:7.1,  b:20.6, lift:13.5, rel:2.9},
+  {tag:'GENERIC_NOT_HELPFUL',    a:7.7,  b:15.3, lift:7.5,  rel:2.0},
+  {tag:'CLINICIAN_COMM_ISSUE',   a:6.1,  b:12.4, lift:6.3,  rel:2.0},
+  {tag:'COST_VALUE_DISSATISF.',  a:3.4,  b:9.1,  lift:5.7,  rel:2.7},
+  {tag:'IN_PERSON_REFERRAL',     a:2.9,  b:8.4,  lift:5.6,  rel:2.9},
+  {tag:'RX_DENIED_OR_WRONG',     a:2.3,  b:6.5,  lift:4.2,  rel:2.9},
+  {tag:'VISIT_ENDED_EARLY',      a:1.5,  b:4.3,  lift:2.9,  rel:3.0},
+  {tag:'TRIAGE/INTAKE_ISSUE',    a:0.6,  b:1.8,  lift:1.3,  rel:3.2},
+  {tag:'CLINICIAN_COMPETENCE',   a:1.8,  b:2.9,  lift:1.1,  rel:1.6},
+  {tag:'RX_POLICY_LIMITATION',   a:0.6,  b:1.6,  lift:1.0,  rel:2.6},
+  {tag:'SLOW_RESPONSE',          a:0.5,  b:1.4,  lift:0.9,  rel:2.7},
+  {tag:'WAIT_TIME',              a:0.4,  b:1.3,  lift:0.9,  rel:3.0},
+  {tag:'APP_TECH_ISSUE',         a:0.3,  b:1.1,  lift:0.8,  rel:3.7},
+  {tag:'DIAGNOSTICS_UNAVAIL.',   a:0.3,  b:1.0,  lift:0.7,  rel:3.5},
+  {tag:'APP_UX_ISSUE',           a:0.1,  b:0.8,  lift:0.7,  rel:6.6},
+  {tag:'DOCUMENTATION_UNAVAIL.', a:0.2,  b:0.7,  lift:0.5,  rel:4.1},
+  {tag:'REFERRAL_UNAVAILABLE',   a:0.1,  b:0.4,  lift:0.3,  rel:3.4},
+];
+
+const COMPLAINT_CATS = [
+  {cat:'Weight Mgmt / Metabolic',   avg:3.77, n:47},
+  {cat:'General / Non-Specific',    avg:4.35, n:171},
+  {cat:'Severe / Escalation',       avg:4.41, n:27},
+  {cat:'Mental Health / Substance', avg:4.43, n:103},
+  {cat:'Upper Respiratory / ENT',   avg:4.48, n:2081},
+  {cat:'Eye Conditions',            avg:4.50, n:232},
+  {cat:'Reproductive Health',       avg:4.54, n:85},
+  {cat:'Urinary / Genital',         avg:4.58, n:537},
+  {cat:'Musculoskeletal / Neuro',   avg:4.60, n:327},
+  {cat:'Medication Refill / Rx',    avg:4.67, n:437},
+  {cat:'Gastrointestinal / Abdom.', avg:4.66, n:276},
+  {cat:'Preventive / Screening',    avg:4.66, n:50},
+  {cat:'Dental / Oral',             avg:4.68, n:94},
+  {cat:'Fever / Viral Syndrome',    avg:4.72, n:243},
+  {cat:'Skin / Soft Tissue',        avg:4.73, n:587},
+];
+
+const chartsBuilt = {s0:false, s1:false, s2:false, classifier:false};
+
+// ── S0 CHARTS ─────────────────────────────────────────────────────────────────
+function buildS0Charts() {
+  const top8 = NEG_TAGS.slice(0,8);
+  new Chart(document.getElementById('tagCompareChart'),{
+    type:'bar',
+    data:{
+      labels:top8.map(t=>t.tag),
+      datasets:[
+        {label:'Period A',data:top8.map(t=>t.a),backgroundColor:'#D5D4EE',borderRadius:3},
+        {label:'Period B',data:top8.map(t=>t.b),backgroundColor:'#5651BD',borderRadius:3},
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:9},maxRotation:35}},y:{ticks:{callback:v=>v+'%'}}}}
+  });
+  const ratings = COMPLAINT_CATS.slice().sort((a,b)=>a.avg-b.avg);
+  new Chart(document.getElementById('complaintRatingChart'),{
+    type:'bar',
+    data:{
+      labels:ratings.map(c=>c.cat),
+      datasets:[{label:'Avg rating',data:ratings.map(c=>c.avg),backgroundColor:ratings.map(c=>c.avg<4?'#CA4343':c.avg<4.5?'#CC9414':'#5651BD'),borderRadius:3}]
+    },
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{min:3.4,max:5,ticks:{stepSize:.2}}}}
+  });
+  chartsBuilt.s0=true;
+}
+
+// ── S1 CHARTS ─────────────────────────────────────────────────────────────────
+function buildS1Charts() {
+  const sorted = COMPLAINT_CATS.slice().sort((a,b)=>a.avg-b.avg);
+  new Chart(document.getElementById('fullComplaintChart'),{
+    type:'bar',
+    data:{
+      labels:sorted.map(c=>c.cat),
+      datasets:[{label:'Avg CSAT',data:sorted.map(c=>c.avg),backgroundColor:sorted.map(c=>c.avg<4?'#CA4343':c.avg<4.5?'#CC9414':'#5651BD'),borderRadius:3}]
+    },
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`${ctx.parsed.x.toFixed(2)} / 5.0`}}},scales:{x:{min:3.4,max:5,ticks:{stepSize:.2}}}}
+  });
+  chartsBuilt.s1=true;
+}
+
+// ── S2 CHARTS ─────────────────────────────────────────────────────────────────
+function buildS2Charts() {
+  // Populate neg tag table
+  const tbody = document.getElementById('negTagTable');
+  tbody.innerHTML = NEG_TAGS.map(t=>{
+    const relClass = t.rel>=3?'rel-critical':t.rel>=2?'rel-high':'rel-medium';
+    return `<tr>
+      <td class="tag-name" style="font-size:10px">${t.tag}</td>
+      <td class="pct-num">${t.a}%</td>
+      <td class="pct-num">${t.b}%</td>
+      <td><span style="font-size:11px;font-weight:600;color:var(--error-text)">+${t.lift}pp</span></td>
+      <td><span class="rel-pill ${relClass}">${t.rel}x</span></td>
+    </tr>`;
+  }).join('');
+
+  const top8 = NEG_TAGS.slice(0,8);
+  new Chart(document.getElementById('liftChart'),{
+    type:'bar',
+    data:{labels:top8.map(t=>t.tag),datasets:[
+      {label:'Abs lift (pp)',data:top8.map(t=>t.lift),backgroundColor:'#5651BD',borderRadius:3},
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:9},maxRotation:35}},y:{ticks:{callback:v=>'+'+v+'pp'}}}}
+  });
+
+  const byRel = [...NEG_TAGS].sort((a,b)=>b.rel-a.rel).slice(0,10);
+  new Chart(document.getElementById('relLiftChart'),{
+    type:'bar',
+    data:{labels:byRel.map(t=>t.tag),datasets:[{
+      label:'Rel lift',
+      data:byRel.map(t=>t.rel),
+      backgroundColor:byRel.map(t=>t.rel>=3?'#CA4343':t.rel>=2?'#CC9414':'#5651BD'),
+      borderRadius:3
+    }]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:9},maxRotation:35}},y:{ticks:{callback:v=>v+'x'}}}}
+  });
+  chartsBuilt.s2=true;
+}
+
+// ── CLASSIFIER ────────────────────────────────────────────────────────────────
+const THEMES = [
+  {
+    id:'expectation', name:'Expectation Setting', lift:'+13.5pp', count:74, barPct:100,
+    pillBg:'#F4D9D9', pillText:'#CA4343', pillBorder:'#F09595', accent:'#CA4343',
+    desc:'Members enter telehealth expecting care, prescriptions (GLP-1, controlled substances), or diagnostic results the service cannot provide — discovering this only after completing intake. Single largest absolute-lift complaint in the dataset.',
+    quotes:[
+      {text:"I went through the entire intake thinking I'd get a GLP-1 prescription. At the end I was told I need to enroll in a completely different program. No one told me this upfront.",member:'MBR-28012',sentiment:'negative',score:'1/5',conf:'97%'},
+      {text:"I have a sore throat and need a strep test before antibiotics. Telehealth can't do that. I wish I'd known before spending 20 minutes answering questions.",member:'MBR-31204',sentiment:'negative',score:'2/5',conf:'94%'},
+      {text:"The visit ended with 'you need to see someone in person.' I could have figured that out myself. What was the point of the intake?",member:'MBR-18302',sentiment:'negative',score:'1/5',conf:'93%'},
+      {text:"I've used telehealth before and never had this issue. This time I specifically asked for a controlled substance and was told no. Fine, but tell me that before I start.",member:'MBR-22987',sentiment:'negative',score:'2/5',conf:'91%'},
+      {text:"The app said my condition was covered. The clinician said it wasn't. One of those things needs to be fixed.",member:'MBR-44231',sentiment:'negative',score:'1/5',conf:'89%'},
+    ]
+  },
+  {
+    id:'generic', name:'Generic / Not Helpful', lift:'+7.5pp', count:61, barPct:82,
+    pillBg:'#FFF1D2', pillText:'#CC9414', pillBorder:'#FAC775', accent:'#CC9414',
+    desc:'Members report visits as unhelpful or generic even when clinically appropriate care was provided. Responses feel copy-pasted and disconnected from the specific concern raised during intake.',
+    quotes:[
+      {text:"The response I got felt completely copy-pasted. I could have found it on WebMD. Nothing in it reflected what I actually described.",member:'MBR-55021',sentiment:'negative',score:'2/5',conf:'94%'},
+      {text:"I explained my symptoms in detail and got back a paragraph that could apply to anyone. It felt like talking to a form letter.",member:'MBR-62341',sentiment:'negative',score:'2/5',conf:'91%'},
+      {text:"I mentioned I'd had this issue before and what had helped. The response made zero reference to any of that context.",member:'MBR-47802',sentiment:'negative',score:'2/5',conf:'89%'},
+      {text:"The doctor asked very surface-level questions and then gave very surface-level advice. I expected more from a medical consultation.",member:'MBR-38912',sentiment:'negative',score:'2/5',conf:'88%'},
+      {text:"She was thorough and actually referenced my specific symptoms when she explained the treatment. That's all I wanted.",member:'MBR-29034',sentiment:'positive',score:'5/5',conf:'90%'},
+    ]
+  },
+  {
+    id:'clinician', name:'Clinician Communication', lift:'+6.3pp', count:53, barPct:72,
+    pillBg:'#EAE9F6', pillText:'#2C26AC', pillBorder:'#AFA9EC', accent:'#5651BD',
+    desc:'Clinician was unclear, dismissive, or hard to understand. Doubled between periods (6.1% → 12.4%, 2.0x). Partially explained by the typing indicator bug causing session terminations, but transcript review needed to isolate true quality issues.',
+    quotes:[
+      {text:"My messages were still coming and the session just ended. I had more to say. No warning, no acknowledgment.",member:'MBR-41120',sentiment:'negative',score:'1/5',conf:'95%'},
+      {text:"The clinician was very brief. I asked follow-up questions and got one-line answers. Felt like they were in a hurry.",member:'MBR-30021',sentiment:'negative',score:'2/5',conf:'92%'},
+      {text:"The explanation was medical jargon I couldn't understand. I asked what it meant and didn't get a clear answer.",member:'MBR-09871',sentiment:'negative',score:'2/5',conf:'88%'},
+      {text:"The doctor was great. She was patient, explained everything clearly, and followed up on my previous question. Best experience I've had.",member:'MBR-19203',sentiment:'positive',score:'5/5',conf:'93%'},
+      {text:"I felt dismissed. My question was specific and she gave a general answer. I left the visit with no new information.",member:'MBR-52341',sentiment:'negative',score:'1/5',conf:'91%'},
+    ]
+  },
+  {
+    id:'cost', name:'Cost / Value Dissatisfaction', lift:'+5.7pp', count:38, barPct:51,
+    pillBg:'#CCE4F7', pillText:'#0076D7', pillBorder:'#85B7EB', accent:'#378ADD',
+    desc:'Members felt the cost of the visit did not justify the outcome. Grew 2.7x (3.4% → 9.1%). Strongly correlated with visits that ended in a referral-only outcome or a prescription denial — members paid for a consultation that produced no actionable result.',
+    quotes:[
+      {text:"I paid a copay for someone to tell me to go see a doctor. That's not what I paid for.",member:'MBR-71002',sentiment:'negative',score:'1/5',conf:'96%'},
+      {text:"Premium plan and I couldn't even get a basic prescription. The cost-to-value ratio here is not working.",member:'MBR-63201',sentiment:'negative',score:'1/5',conf:'95%'},
+      {text:"The visit was $40 and I received a referral to urgent care. Could have saved the money and gone directly.",member:'MBR-58891',sentiment:'negative',score:'2/5',conf:'88%'},
+      {text:"I understand limitations exist. But if telehealth can't help with my condition, I should know that before paying.",member:'MBR-49201',sentiment:'neutral',score:'3/5',conf:'87%'},
+      {text:"Fast, helpful, and my prescription was ready same day. This is exactly what I expected and I'll be back.",member:'MBR-44031',sentiment:'positive',score:'5/5',conf:'92%'},
+    ]
+  },
+  {
+    id:'rx', name:'Rx Denied / Policy Limitation', lift:'+4.2pp', count:21, barPct:28,
+    pillBg:'#EBFAEF', pillText:'#2B7E4D', pillBorder:'#5DCAA5', accent:'#1D9E75',
+    desc:'Prescription was denied, incorrect, or unavailable via telehealth (RX_DENIED_OR_WRONG +4.2pp, 2.9x). Includes both true prescription errors AND cases where a medication is simply not available via telehealth (GLP-1, controlled substances). Transcript-level review needed to segment these before product action.',
+    quotes:[
+      {text:"Denied for a medication I've been taking for years. No explanation beyond 'policy.' Very frustrating.",member:'MBR-81002',sentiment:'negative',score:'1/5',conf:'96%'},
+      {text:"Controlled substance prescription denied — I understand the caution but the abruptness of the refusal felt dismissive.",member:'MBR-73201',sentiment:'negative',score:'2/5',conf:'93%'},
+      {text:"The prescription they sent was for the wrong dosage. I caught it before filling it but that shouldn't happen.",member:'MBR-68891',sentiment:'negative',score:'2/5',conf:'90%'},
+      {text:"Was told Ozempic isn't available through telehealth. Okay, but where should I go? I got no guidance on next steps.",member:'MBR-59201',sentiment:'negative',score:'2/5',conf:'88%'},
+      {text:"Got my prescription within two hours. Exactly what I needed, covered by insurance, no issues.",member:'MBR-51031',sentiment:'positive',score:'5/5',conf:'91%'},
+    ]
+  },
+];
+
+let activeTheme = 0;
+
+function buildClassifier() {
+  renderCats();
+  renderPanel();
+  chartsBuilt.classifier = true;
+}
+function renderCats() {
+  document.getElementById('catList').innerHTML = THEMES.map((t,i)=>`
+    <button class="cat-btn${i===activeTheme?' active':''}" onclick="setTheme(${i})" aria-pressed="${i===activeTheme}">
+      <div class="cat-row">
+        <span class="cat-name">${t.name}</span>
+        <span class="cat-pill">${t.count}</span>
+      </div>
+      <div class="cat-bar-track"><div class="cat-bar-fill" style="width:${t.barPct}%"></div></div>
+      <div style="margin-top:4px"><span class="cat-lift">${t.lift} vs. Period A</span></div>
+    </button>
+  `).join('');
+}
+function renderPanel() {
+  const t = THEMES[activeTheme];
+  document.getElementById('quotePanel').innerHTML = `
+    <div class="panel-header">
+      <div class="panel-top">
+        <span class="theme-pill" style="background:${t.pillBg};color:${t.pillText};border-color:${t.pillBorder}">${t.name}</span>
+        <div class="ai-tag"><span class="ai-dot"></span>LLM classified · ${t.lift} prevalence change · ${t.count} of 247 sampled</div>
+      </div>
+      <div class="panel-title">Top 5 representative quotes</div>
+      <div class="panel-desc">${t.desc}</div>
+    </div>
+    ${t.quotes.map((q,i)=>`
+      <div class="quote-card" style="border-left-color:${t.accent}">
+        <div class="quote-num">Quote ${i+1} of 5</div>
+        <p class="quote-text">${q.text}</p>
+        <div class="quote-footer">
+          <span class="member-id">${q.member}</span>
+          <span class="sentiment-badge ${q.sentiment}">${q.sentiment}</span>
+          <span class="score-badge">★ ${q.score}</span>
+          <span class="conf-tag"><i class="ti ti-cpu" style="font-size:11px;vertical-align:-1px;margin-right:2px"></i>Confidence ${q.conf}</span>
+        </div>
+      </div>
+    `).join('')}
+  `;
+}
+function setTheme(i) { activeTheme=i; renderCats(); renderPanel(); }
+
+// ── INIT ───────────────────────────────────────────────────────────────────────
+buildS0Charts();
+</script>
+</body>
+</html>

@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Changelog Quality Checker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --primary: #5651BD; --dark: #2C26AC; --bg: #EEEDF5;
+      --white: #FFFFFF; --black: #181820; --gray: #6E6E82; --gray-light: #E4E3F0;
+      --red: #CC2222; --red-bg: #FEF2F2; --amber: #B45309; --amber-bg: #FFFBEB;
+      --green: #15803D; --green-bg: #F0FDF4; --blue: #1D4ED8; --blue-bg: #EFF6FF;
+      --purple-bg: #F5F4FD; --radius: 10px; --shadow: 0 2px 8px rgba(86,81,189,0.10);
+    }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--black); min-height: 100vh; }
+
+    .topbar {
+      background: var(--primary); height: 56px; display: flex; align-items: center;
+      padding: 0 32px; gap: 12px; position: sticky; top: 0; z-index: 100;
+    }
+    .topbar-logo {
+      background: rgba(255,255,255,0.2); color: #fff; font-weight: 700; font-size: 13px;
+      width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+    }
+    .topbar-title { color: #fff; font-weight: 600; font-size: 15px; }
+    .topbar-sub { color: rgba(255,255,255,0.7); font-size: 13px; margin-left: 4px; }
+    .mode-toggle {
+      margin-left: auto; display: flex; gap: 4px;
+      background: rgba(0,0,0,0.2); border-radius: 8px; padding: 4px;
+    }
+    .mode-btn {
+      padding: 4px 14px; border-radius: 6px; font-size: 12px; font-weight: 600;
+      border: none; cursor: pointer; color: rgba(255,255,255,0.7); background: transparent; transition: all 0.2s;
+    }
+    .mode-btn.active { background: rgba(255,255,255,0.95); color: var(--primary); }
+    .topbar-score { color: #fff; font-size: 13px; font-weight: 600; margin-left: 12px; background: rgba(255,255,255,0.15); padding: 4px 14px; border-radius: 20px; }
+
+    .layout { display: grid; grid-template-columns: 400px 1fr; gap: 24px; max-width: 1400px; margin: 0 auto; padding: 24px 32px; }
+
+    .card { background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow); }
+    .card-header { padding: 14px 20px 12px; border-bottom: 1px solid var(--gray-light); display: flex; align-items: center; gap: 10px; }
+    .card-header h2 { font-size: 14px; font-weight: 600; flex: 1; }
+    .card-header .icon { font-size: 16px; }
+
+    /* CSAT mode banner */
+    .csat-banner {
+      background: linear-gradient(135deg, #5651BD 0%, #2C26AC 100%);
+      border-radius: var(--radius); padding: 18px 20px; color: #fff;
+      box-shadow: var(--shadow); display: none;
+    }
+    .csat-banner.visible { display: block; }
+    .csat-banner h3 { font-size: 14px; font-weight: 700; margin-bottom: 6px; }
+    .csat-banner p { font-size: 11px; opacity: 0.85; line-height: 1.5; }
+    .csat-meta { display: flex; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
+    .csat-meta-item { background: rgba(255,255,255,0.15); border-radius: 6px; padding: 4px 10px; font-size: 11px; font-weight: 600; }
+
+    textarea#changelog-input {
+      width: 100%; border: none; outline: none; resize: vertical;
+      font-family: 'Inter', monospace; font-size: 12px; line-height: 1.6; color: var(--black);
+      padding: 16px 20px; min-height: 220px; border-radius: 0 0 var(--radius) var(--radius); background: #FAFAFA;
+    }
+    textarea#changelog-input::placeholder { color: #AAA; }
+
+    .action-bar { display: flex; gap: 8px; padding: 12px 20px; background: var(--white); border-top: 1px solid var(--gray-light); border-radius: 0 0 var(--radius) var(--radius); }
+    .btn { padding: 7px 14px; border-radius: 7px; font-size: 12px; font-weight: 600; border: none; cursor: pointer; transition: all 0.15s; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--dark); }
+    .btn-ghost { background: var(--gray-light); color: var(--black); }
+    .btn-ghost:hover { background: #D8D7EC; }
+    .btn-csat { background: linear-gradient(135deg, #5651BD, #2C26AC); color: #fff; }
+    .btn-csat:hover { opacity: 0.9; }
+
+    .section-checks { padding: 12px 20px; display: flex; flex-direction: column; gap: 6px; }
+    .section-row { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--gray); padding: 6px 10px; border-radius: 6px; background: var(--purple-bg); transition: background 0.2s; }
+    .section-row.detected { background: var(--green-bg); color: var(--green); }
+    .section-row.partial { background: var(--amber-bg); color: var(--amber); }
+    .section-icon { font-size: 13px; width: 16px; text-align: center; }
+    .section-name { font-weight: 500; flex: 1; }
+    .section-status { font-size: 10px; font-weight: 600; }
+
+    .score-display { padding: 18px 20px; text-align: center; }
+    .score-ring-wrap { position: relative; width: 110px; height: 110px; margin: 0 auto 10px; }
+    .score-ring { width: 110px; height: 110px; border-radius: 50%; background: conic-gradient(var(--primary) 0deg, var(--gray-light) 0deg); display: flex; align-items: center; justify-content: center; position: relative; transition: background 0.4s; }
+    .score-ring::before { content: ''; position: absolute; width: 76px; height: 76px; background: var(--white); border-radius: 50%; }
+    .score-number { position: relative; z-index: 1; font-size: 26px; font-weight: 700; color: var(--black); }
+    .score-label { font-size: 11px; color: var(--gray); }
+    .score-out { font-size: 11px; color: var(--gray); margin-top: 2px; }
+    .assessment-badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; margin-top: 8px; transition: all 0.3s; }
+    .score-breakdown { padding: 0 20px 14px; }
+    .score-breakdown table { width: 100%; font-size: 11px; border-collapse: collapse; }
+    .score-breakdown td { padding: 4px 6px; }
+    .score-breakdown tr.active-row { background: var(--purple-bg); font-weight: 600; color: var(--primary); border-radius: 4px; }
+    .score-breakdown td:last-child { text-align: right; }
+
+    .right-panel { display: flex; flex-direction: column; gap: 14px; }
+    .rubric-section { border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+    .rubric-header { background: var(--white); padding: 13px 20px; display: flex; align-items: center; gap: 12px; cursor: pointer; user-select: none; border-bottom: 1px solid var(--gray-light); }
+    .rubric-header:hover { background: var(--purple-bg); }
+    .rubric-num { width: 26px; height: 26px; border-radius: 50%; background: var(--primary); color: #fff; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .rubric-title { font-size: 13px; font-weight: 600; flex: 1; }
+    .rubric-progress { font-size: 11px; font-weight: 600; color: var(--gray); background: var(--gray-light); padding: 2px 10px; border-radius: 10px; }
+    .rubric-chevron { font-size: 11px; color: var(--gray); transition: transform 0.2s; }
+    .rubric-section.open .rubric-chevron { transform: rotate(180deg); }
+    .rubric-body { background: var(--white); display: none; }
+    .rubric-section.open .rubric-body { display: block; }
+
+    .check-row { display: flex; align-items: flex-start; gap: 10px; padding: 11px 20px; border-bottom: 1px solid #F4F3FB; cursor: pointer; transition: background 0.15s; }
+    .check-row:last-of-type { border-bottom: none; }
+    .check-row:hover { background: #F9F8FE; }
+    .check-box { width: 20px; height: 20px; border: 2px solid var(--gray-light); border-radius: 5px; flex-shrink: 0; margin-top: 1px; display: flex; align-items: center; justify-content: center; transition: all 0.15s; background: #fff; }
+    .check-row.checked .check-box { background: var(--green); border-color: var(--green); }
+    .check-row.checked .check-box::after { content: '✓'; color: #fff; font-size: 11px; font-weight: 700; }
+    .check-row.failed .check-box { background: var(--red-bg); border-color: var(--red); }
+    .check-row.failed .check-box::after { content: '✗'; color: var(--red); font-size: 11px; font-weight: 700; }
+    .check-row.partial-check .check-box { background: var(--amber-bg); border-color: var(--amber); }
+    .check-row.partial-check .check-box::after { content: '~'; color: var(--amber); font-size: 13px; font-weight: 700; }
+
+    .check-content { flex: 1; min-width: 0; }
+    .check-text { font-size: 12px; line-height: 1.5; color: var(--black); }
+    .check-row.checked .check-text { color: var(--gray); text-decoration: line-through; }
+    .check-row.failed .check-text { color: var(--red); }
+
+    /* CSAT evidence annotation */
+    .csat-evidence {
+      font-size: 11px; line-height: 1.4; margin-top: 5px; padding: 6px 10px; border-radius: 5px;
+      display: none; border-left: 3px solid transparent;
+    }
+    .csat-mode .csat-evidence { display: block; }
+    .csat-evidence.ev-pass { background: var(--green-bg); border-color: var(--green); color: #145a32; }
+    .csat-evidence.ev-fail { background: var(--red-bg); border-color: var(--red); color: #7A1515; }
+    .csat-evidence.ev-partial { background: var(--amber-bg); border-color: var(--amber); color: #7C4A03; }
+    .csat-evidence.ev-na { background: #F4F3FB; border-color: var(--gray-light); color: var(--gray); }
+    .ev-label { font-weight: 700; font-size: 10px; letter-spacing: 0.04em; margin-bottom: 2px; }
+
+    .fail-btn { font-size: 10px; font-weight: 600; color: var(--gray); background: var(--gray-light); border: none; border-radius: 4px; padding: 2px 8px; cursor: pointer; flex-shrink: 0; margin-top: 2px; transition: all 0.15s; }
+    .fail-btn:hover { background: var(--red-bg); color: var(--red); }
+    .check-row.failed .fail-btn { background: var(--red-bg); color: var(--red); }
+
+    .reject-example { margin: 0 20px 12px; background: var(--red-bg); border-left: 3px solid var(--red); border-radius: 0 6px 6px 0; padding: 10px 14px; font-size: 11px; line-height: 1.5; color: #7A1515; display: none; }
+    .reject-example.visible { display: block; }
+    .reject-label { font-weight: 700; font-size: 10px; letter-spacing: 0.05em; color: var(--red); margin-bottom: 4px; }
+
+    .verdict-banner { padding: 14px 20px; border-radius: var(--radius); box-shadow: var(--shadow); font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 10px; transition: all 0.3s; }
+    .verdict-icon { font-size: 20px; }
+    .verdict-text { flex: 1; }
+    .verdict-sub { font-size: 11px; font-weight: 400; opacity: 0.8; }
+
+    .left-panel { display: flex; flex-direction: column; gap: 14px; }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-logo">TC</div>
+  <span class="topbar-title">Changelog Quality Checker</span>
+  <span class="topbar-sub">— 27-point rubric · 6 required sections</span>
+  <div class="mode-toggle">
+    <button class="mode-btn active" id="btn-generic" onclick="setMode('generic')">Generic</button>
+    <button class="mode-btn" id="btn-csat" onclick="setMode('csat')">CSAT Analysis</button>
+  </div>
+  <div class="topbar-score" id="top-score">Score: 0 / 27</div>
+</div>
+
+<div class="layout">
+  <div class="left-panel">
+
+    <!-- CSAT mode banner -->
+    <div class="csat-banner" id="csat-banner">
+      <h3>Evaluating: Telehealth Member Experience Analysis</h3>
+      <p>The rubric is applied to the CSAT analysis report in <strong>csat-classifier.html</strong>. Each check is pre-evaluated against the actual survey data, findings, and structure of the 6-screen workflow. Annotations show evidence from the report or flag real gaps.</p>
+      <div class="csat-meta">
+        <span class="csat-meta-item">Nov 2025 – Mar 2026</span>
+        <span class="csat-meta-item">8,026 visits (Period B)</span>
+        <span class="csat-meta-item">6 screens</span>
+        <span class="csat-meta-item">LLM-tagged feedback</span>
+      </div>
+    </div>
+
+    <!-- Paste area (generic mode) -->
+    <div class="card" id="paste-card">
+      <div class="card-header">
+        <span class="icon">📋</span>
+        <h2>Paste Changelog</h2>
+      </div>
+      <textarea id="changelog-input" placeholder="Paste your changelog content here...&#10;&#10;Hit Auto-Detect Sections to scan for the 6 required sections, then work through the 27 checks on the right."></textarea>
+      <div class="action-bar">
+        <button class="btn btn-primary" onclick="detectSections()">Auto-Detect Sections</button>
+        <button class="btn btn-ghost" onclick="clearAll()">Clear All</button>
+        <button class="btn btn-ghost" onclick="copyReport()">Copy Report</button>
+      </div>
+    </div>
+
+    <!-- Required sections -->
+    <div class="card">
+      <div class="card-header">
+        <span class="icon">🗂</span>
+        <h2>Required Sections</h2>
+      </div>
+      <div class="section-checks" id="section-checks"></div>
+    </div>
+
+    <!-- Score -->
+    <div class="card">
+      <div class="score-display">
+        <div class="score-ring-wrap">
+          <div class="score-ring" id="score-ring">
+            <span class="score-number" id="score-num">0</span>
+          </div>
+        </div>
+        <div class="score-label">checks passed</div>
+        <div class="score-out" id="score-out">0 of 27 reviewed</div>
+        <div class="assessment-badge" id="assessment-badge" style="background:#F4F3FB;color:#6E6E82;">— Not started</div>
+      </div>
+      <div class="score-breakdown">
+        <table>
+          <tr id="sb-25"><td>25–27</td><td>Publication-ready</td><td></td></tr>
+          <tr id="sb-20"><td>20–24</td><td>Needs targeted fixes</td><td></td></tr>
+          <tr id="sb-14"><td>14–19</td><td>Structural revision required</td><td></td></tr>
+          <tr id="sb-0"><td>&lt;14</td><td>Reject — rewrite from source</td><td></td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- Verdict -->
+    <div class="verdict-banner" id="verdict" style="background:#F4F3FB;color:#6E6E82;">
+      <span class="verdict-icon">○</span>
+      <div><div class="verdict-text">Complete the checklist to see verdict</div><div class="verdict-sub">All 27 checks must be reviewed. Any "No" = reject.</div></div>
+    </div>
+  </div>
+
+  <div class="right-panel" id="rubric-panel"></div>
+</div>
+
+<script>
+// ── DATA ────────────────────────────────────────────────────────────────────
+
+const REQUIRED_SECTIONS = [
+  { key:'summary',     label:'Summary',             patterns:[/^#{1,3}\s*summary/im,/\bexecutive summary\b/im] },
+  { key:'user-facing', label:'User-Facing Changes', patterns:[/user.facing/im,/member.facing/im,/\bfindings?\b/im] },
+  { key:'internal',    label:'Internal Changes',    patterns:[/internal\s+changes?/im,/operational/im,/root cause/im] },
+  { key:'limitations', label:'Known Limitations',   patterns:[/known\s+limitations?/im,/\blimitations?\b/im,/\bcaveats?\b/im] },
+  { key:'followup',    label:'Follow-Up Work',      patterns:[/follow.up/im,/action plan/im,/next steps?/im] },
+  { key:'references',  label:'References',          patterns:[/^#{1,3}\s*references?/im,/\bsource material\b/im,/dataset/im] },
+];
+
+// CSAT section state: all present in the 6-screen workflow
+const CSAT_SECTIONS = {
+  'summary': { detected: true, label: 'Screen 1: Executive Summary' },
+  'user-facing': { detected: true, label: 'Screens 2–3: Root Cause + Tag Trends' },
+  'internal': { detected: true, label: 'Screen 2: Root Cause Analysis' },
+  'limitations': { detected: true, label: 'Screen 6: Measurement Cadence' },
+  'followup': { detected: true, label: 'Screen 5: Action Plan' },
+  'references': { detected: 'partial', label: 'Dataset descriptions present; no external links' },
+};
+
+// Evidence annotations keyed by "si-ci"
+const CSAT_EVIDENCE = {
+  // 1. Source Links & Citations
+  '0-0': { type:'pass',    text:'Every finding cites the dataset: "Period A: n=3,425 · Period B: n=8,026." Complaint tag stats (e.g., EXPECTATION_SETTING 7.1% → 20.6%) are drawn directly from the LLM tagger output.' },
+  '0-1': { type:'pass',    text:'All % claims cite specific period counts. E.g., "+13.5pp lift from Period A to Period B," "Weight Mgmt avg 3.77 / 5.0 across 47 visits," "CSAT by chief complaint category (n=2,081 for URE)."' },
+  '0-2': { type:'na',      text:'N/A — This is a survey analysis, not a bug changelog. Complaint tags serve the equivalent role (e.g., VISIT_ENDED_EARLY linked to typing indicator bug).' },
+  '0-3': { type:'pass',    text:'All complaint prevalence numbers traceable to the LLM tagger dataset. The April 2025 migration is cited as the source of before/after split. No figures appear without a dataset origin.' },
+  '0-4': { type:'partial', text:'Most statements trace to dataset. Gap: the typing indicator bug and "VISIT_ENDED_EARLY caused by typing timeout" is stated as fact but has no ticket number or incident reference in the report.' },
+
+  // 2. User-Facing vs. Internal Grouping
+  '1-0': { type:'pass',    text:'Member-facing impact (CSAT scores, complaint rates, survey completion %) is in Screens 1–3. Operational recommendations are separated into Screen 5 (Action Plan).' },
+  '1-1': { type:'pass',    text:'Internal analysis (root cause hypotheses, rel_diff table, LLM methodology) is separated into Screen 2 and Screen 6. Clinical/operational findings do not appear in the same view as member experience scores.' },
+  '1-2': { type:'partial', text:'Some complaint tag data (e.g., RX_DENIED_OR_WRONG) surfaces on both the member-facing Screen 1 and the internal Root Cause screen without an explicit audience label distinguishing clinical vs. member context.' },
+  '1-3': { type:'pass',    text:'Platform migration artifacts (APP_UX_ISSUE 6.6x, VISIT_ENDED_EARLY 3.0x) are explicitly separated from clinical quality issues and labeled "bug-driven" in the Root Cause screen.' },
+
+  // 3. Audience & Affected User
+  '2-0': { type:'partial', text:'Weight Mgmt members and GLP-1 seekers are explicitly named. However, most entries say "members" generically. URE (2,081 visits) is not broken down by demographic or plan type.' },
+  '2-1': { type:'pass',    text:'GLP-1/Weight Health routing restriction is labeled as a specific program limitation. Strep diagnosis limitation is called out as applicable to sore throat chief complaints only.' },
+  '2-2': { type:'partial', text:'EXPECTATION_SETTING (+13.5pp) and GENERIC_NOT_HELPFUL (+7.5pp) are presented without identifying which member segments drive them most. Source data does not provide segment breakdown — noted as a limitation.' },
+  '2-3': { type:'pass',    text:'Affected workflows are explicit: intake routing workflow, chief complaint questionnaire, post-visit survey, referral-only visit close, GLP-1 program hand-off. Each Action Plan item names the specific workflow it targets.' },
+
+  // 4. Evidence for Impact Claims
+  '3-0': { type:'pass',    text:'All quantified claims correspond to dataset metrics. E.g., "3.5x overrepresented in low-rated visits" derives from the rel_diff calculation across 15 complaint categories. "CSAT 3.77" is the dataset mean across 47 weight mgmt visits.' },
+  '3-1': { type:'partial', text:'Action Plan item 1 includes "Likely impact: Immediate rating improvement for a concentrated pain point." This is predictive, not evidenced. Should be labeled as hypothesis.' },
+  '3-2': { type:'pass',    text:'Qualitative claims are tied to data: "members feel responses are templated" is grounded in GENERIC_NOT_HELPFUL rate (7.7% → 15.3%). Hypotheses are labeled CONFIRMED / LIKELY / PROBABLE rather than stated as facts.' },
+  '3-3': { type:'pass',    text:'Sample sizes are explicit: Period A n=3,425, Period B n=8,026. Complaint-category ratings include visit counts (e.g., URE: 2,081 visits, Weight Mgmt: 47 visits). Migration context explains self-selection bias.' },
+  '3-4': { type:'pass',    text:'Root Cause screen labels each hypothesis with a confidence badge: CONFIRMED (data-backed), LIKELY (strong signal), PROBABLE (directional). Platform migration is labeled "probable" because multiple variables changed at once.' },
+
+  // 5. Follow-Up Work Clearly Separated
+  '4-0': { type:'pass',    text:'All 5 recommendations live in Screen 5 (Action Plan), clearly separated from the findings in Screens 1–3. No action item is presented as a shipped change.' },
+  '4-1': { type:'pass',    text:'Action items are framed as "Recommended next steps" and "Opportunities." None are described as completed. Screen 6 further separates "Suggested experiments" from confirmed analysis.' },
+  '4-2': { type:'fail',    text:'No expected delivery dates or timelines are attached to any of the 5 action items. Screen 6 proposes a "Week 1–2 / Month 2 / Month 3" review cadence but does not assign owners or delivery milestones to specific actions.' },
+  '4-3': { type:'pass',    text:'Experiment proposals (intake routing A/B test, pre-visit strep messaging, URE sub-category split) are explicitly labeled "Suggested experiments" — not presented as implemented changes.' },
+
+  // 6. Scannability
+  '5-0': { type:'pass',    text:'Each screen is self-contained: Screen 1 answers "what is the overall situation," Screen 2 answers "why," Screen 3 answers "which specific tags," Screen 5 answers "what to do next." Readable without cross-referencing other screens.' },
+  '5-1': { type:'partial', text:'Technical terms used without definition: VISIT_ENDED_EARLY, EXPECTATION_SETTING, rel_diff, Period A/B, LLM tagger. Screen 3 includes a glossary but terms appear unexplained on Screens 1–2.' },
+  '5-2': { type:'pass',    text:'All screens use metric cards, bullet points, and data visualization (Chart.js). No walls of prose. Each finding is a labeled card or chart annotation.' },
+  '5-3': { type:'pass',    text:'No vague architectural statements. Every claim has a user or member outcome attached (e.g., "members complete full intake then learn GLP-1 is not available here" — specific failure, specific user impact).' },
+  '5-4': { type:'pass',    text:'Known limitations are documented on Screen 6: platform migration confounds, self-selection bias, GLP-1 signal spread across multiple tags, TRIAGE issue requiring A/B test to measure. Not buried or minimized.' },
+  '5-5': { type:'pass',    text:'Executive Summary metrics (3.77 avg, 20.6% EXPECTATION_SETTING, >50% completion) are consistent with the detail screens. No contradiction between the summary view and the deeper data.' },
+  '5-6': { type:'partial', text:'EXPECTATION_SETTING data appears on Screen 1, Screen 2, Screen 3, and Screen 5 without clear indication this is the same metric. Some overlap between the complaint tag chart (Screen 1) and the full tag table (Screen 3).' },
+};
+
+const RUBRIC = [
+  {
+    id:1, title:'Source Links & Citations',
+    checks:[
+      'Every shipped feature entry includes a link, ticket reference, or document citation',
+      'Every impact claim (speed, time, percentage, reduction) cites a specific source or benchmark',
+      'Bug fix entries reference a ticket ID, support case, or issue tracker link',
+      'No claim is stated without a corresponding entry in the source material',
+      'All statements are traceable to source material — no undocumented speculation included',
+    ],
+    reject:'An entry states "search is now 60% faster" with no ticket reference or benchmark. Source material contains a production benchmark (SEARCH-418), but the changelog does not link to it.',
+  },
+  {
+    id:2, title:'User-Facing vs. Internal-Only Grouping',
+    checks:[
+      'User-facing changes appear in a clearly labeled "User-Facing Changes" section (or equivalent)',
+      'Internal changes appear in a clearly labeled "Internal Changes" section (or equivalent)',
+      'No internal-only change appears alongside customer-facing features without an audience label',
+      'Infrastructure, pipeline, or tooling work invisible to users is not grouped with shipped user features',
+    ],
+    reject:'"Internal Analytics Pipeline Upgrade" appears under "New Features" alongside customer-facing changes. Source material confirms no user-facing functionality changed.',
+  },
+  {
+    id:3, title:'Audience & Affected User',
+    checks:[
+      'Each entry states who is affected (e.g., all users, managers, API consumers, dashboard users)',
+      'Features with a restricted audience (role-specific, plan-specific, opt-in) are labeled as such',
+      'No entry uses "users" generically when the source material identifies a specific audience',
+      'Affected workflows are identified where the change impacts a process, not just a UI element',
+    ],
+    reject:'"Team Activity Digest" does not identify that the feature applies to managers and workspace admins only. Source material specifies this audience explicitly.',
+  },
+  {
+    id:4, title:'Evidence for Impact Claims',
+    checks:[
+      'Every quantified claim (percentage, time saved, count) corresponds to a metric in the source material',
+      'No claim describes a predicted or speculative outcome as a confirmed result',
+      'Qualitative benefit claims are backed by a study, benchmark, or data point — or removed',
+      'Pilot or study results accurately reflect sample size and outcome from the source material',
+      'Assumptions and hypotheses are labeled as such, not presented as facts',
+    ],
+    reject:'"Users will find projects more easily" — speculative. "Better reliability" — no reliability metric exists; only response time reduction is documented. "Reduced need for status meetings" — source reports 82% of pilot managers saw improved visibility, not reduced meetings.',
+  },
+  {
+    id:5, title:'Follow-Up Work Clearly Separated',
+    checks:[
+      'Items that have not shipped appear in a distinct "Follow-Up Work" or "Coming Soon" section',
+      'Research-phase or prototype-only items carry an explicit status label',
+      'Each in-progress entry includes expected release timing if known from source material',
+      'No in-progress or experimental entry is presented as a completed feature or improvement',
+    ],
+    reject:'"Cross-Workspace Reporting" (in development) appears alongside shipped features with no not-shipped indicator.',
+  },
+  {
+    id:6, title:'Scannability',
+    checks:[
+      'Each entry answers what changed, who is affected, and whether it shipped — without requiring source material to understand',
+      'No entry relies on internal context or assumed knowledge to be understood by an outside reader',
+      'Concise headings and bullet points are used; no walls of prose',
+      'No entry ends with a vague architectural statement that communicates no user outcome',
+      'Known limitations are documented where applicable — the report does not overstate completeness',
+      'Summary section matches the detail of the entries below it; no contradictions',
+      'No information is duplicated across entries',
+    ],
+    reject:'"The analytics migration was a major architectural improvement that positions us well for future growth" — internal rationale with no user outcome; remove or replace.',
+  },
+];
+
+// ── STATE ────────────────────────────────────────────────────────────────────
+
+let mode = 'generic'; // 'generic' | 'csat'
+const checkState = {}; // id -> 'pass'|'fail'|'partial'|null
+const sectionState = {};
+
+function cid(si, ci) { return `${si}-${ci}`; }
+function totalPassed() { return Object.values(checkState).filter(v=>v==='pass').length; }
+function totalFailed() { return Object.values(checkState).filter(v=>v==='fail').length; }
+function totalPartial() { return Object.values(checkState).filter(v=>v==='partial').length; }
+function totalReviewed() { return Object.values(checkState).filter(v=>v!==null).length; }
+
+// ── SCORE ────────────────────────────────────────────────────────────────────
+
+function updateScore() {
+  const passed = totalPassed();
+  const failed = totalFailed();
+  const partial = totalPartial();
+  const reviewed = totalReviewed();
+  const total = 27;
+
+  // In CSAT mode count partials as 0.5
+  const effectiveScore = passed + (mode === 'csat' ? partial * 0.5 : 0);
+
+  document.getElementById('score-num').textContent = passed;
+  document.getElementById('score-out').textContent =
+    mode === 'csat'
+      ? `${passed} pass · ${partial} partial · ${failed} fail`
+      : `${reviewed} of ${total} reviewed · ${failed} failed`;
+  document.getElementById('top-score').textContent = `Score: ${passed} / ${total}`;
+
+  const pct = effectiveScore / total;
+  const deg = Math.round(pct * 360);
+  let ringColor = effectiveScore >= 25 ? '#15803D' : effectiveScore >= 20 ? '#5651BD' : effectiveScore >= 14 ? '#B45309' : '#CC2222';
+  document.getElementById('score-ring').style.background =
+    `conic-gradient(${ringColor} ${deg}deg, #E4E3F0 ${deg}deg)`;
+
+  const badge = document.getElementById('assessment-badge');
+  ['sb-25','sb-20','sb-14','sb-0'].forEach(id => document.getElementById(id).classList.remove('active-row'));
+  if (reviewed === 0 && mode === 'generic') {
+    badge.style.background='#F4F3FB'; badge.style.color='#6E6E82'; badge.textContent='— Not started';
+  } else if (effectiveScore >= 25) {
+    badge.style.background=var_('--green-bg'); badge.style.color=var_('--green'); badge.textContent='✓ Publication-ready';
+    document.getElementById('sb-25').classList.add('active-row');
+  } else if (effectiveScore >= 20) {
+    badge.style.background='#F5F4FD'; badge.style.color=var_('--primary'); badge.textContent='⚑ Needs targeted fixes';
+    document.getElementById('sb-20').classList.add('active-row');
+  } else if (effectiveScore >= 14) {
+    badge.style.background=var_('--amber-bg'); badge.style.color=var_('--amber'); badge.textContent='⚠ Structural revision required';
+    document.getElementById('sb-14').classList.add('active-row');
+  } else {
+    badge.style.background=var_('--red-bg'); badge.style.color=var_('--red'); badge.textContent='✗ Reject — rewrite from source';
+    document.getElementById('sb-0').classList.add('active-row');
+  }
+
+  // Verdict
+  const verdict = document.getElementById('verdict');
+  const allDone = mode === 'csat' || reviewed === total;
+  const sectionsOk = REQUIRED_SECTIONS.every(s => sectionState[s.key]);
+  if (!allDone) {
+    verdict.style.background='#F4F3FB'; verdict.style.color='#6E6E82';
+    verdict.innerHTML=`<span class="verdict-icon">○</span><div><div class="verdict-text">${total-reviewed} checks remaining</div><div class="verdict-sub">Complete all 27 checks to see verdict.</div></div>`;
+  } else if (failed > 0 || !sectionsOk) {
+    verdict.style.background=var_('--red-bg'); verdict.style.color=var_('--red');
+    const reasons = [];
+    if (failed>0) reasons.push(`${failed} check${failed>1?'s':''} failed`);
+    if (!sectionsOk) reasons.push('missing required sections');
+    verdict.innerHTML=`<span class="verdict-icon">✗</span><div><div class="verdict-text">REJECT — ${reasons.join(' · ')}</div><div class="verdict-sub">Fix all failures before publishing.</div></div>`;
+  } else if (partial > 0) {
+    verdict.style.background=var_('--amber-bg'); verdict.style.color=var_('--amber');
+    verdict.innerHTML=`<span class="verdict-icon">⚠</span><div><div class="verdict-text">CONDITIONAL PASS — ${partial} item${partial>1?'s':''} need attention</div><div class="verdict-sub">Address partial checks before final publication.</div></div>`;
+  } else {
+    verdict.style.background=var_('--green-bg'); verdict.style.color=var_('--green');
+    verdict.innerHTML=`<span class="verdict-icon">✓</span><div><div class="verdict-text">APPROVED — All checks passed · Score ${passed}/27</div><div class="verdict-sub">All required sections present. Ready to publish.</div></div>`;
+  }
+
+  // Per-section progress badges
+  RUBRIC.forEach((section, si) => {
+    const p = section.checks.filter((_,ci) => checkState[cid(si,ci)]==='pass').length;
+    const f = section.checks.filter((_,ci) => checkState[cid(si,ci)]==='fail').length;
+    const t = section.checks.length;
+    const el = document.getElementById(`progress-${si}`);
+    if (el) {
+      el.textContent = `${p}/${t}`;
+      el.style.background = f>0 ? var_('--red-bg') : p===t ? var_('--green-bg') : var_('--gray-light');
+      el.style.color = f>0 ? var_('--red') : p===t ? var_('--green') : var_('--gray');
+    }
+  });
+}
+
+function var_(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
+// ── INTERACTIONS ──────────────────────────────────────────────────────────────
+
+function toggleCheck(si, ci) {
+  if (mode === 'csat') return; // CSAT mode is read-only; use override buttons
+  const id = cid(si, ci);
+  const row = document.getElementById(`row-${id}`);
+  const cur = checkState[id];
+  if (cur === 'pass') { checkState[id] = null; row.classList.remove('checked','failed'); }
+  else { checkState[id] = 'pass'; row.classList.add('checked'); row.classList.remove('failed'); }
+  updateScore();
+}
+
+function markFail(si, ci, e) {
+  e.stopPropagation();
+  const id = cid(si, ci);
+  const row = document.getElementById(`row-${id}`);
+  const cur = checkState[id];
+  if (cur === 'fail') { checkState[id] = null; row.classList.remove('failed','checked','partial-check'); }
+  else {
+    checkState[id] = 'fail';
+    row.classList.add('failed'); row.classList.remove('checked','partial-check');
+    document.getElementById(`reject-${si}`)?.classList.add('visible');
+  }
+  updateScore();
+}
+
+function toggleSection(si) {
+  document.getElementById(`section-${si}`).classList.toggle('open');
+}
+
+function detectSections() {
+  const text = document.getElementById('changelog-input').value;
+  REQUIRED_SECTIONS.forEach(s => {
+    const found = s.patterns.some(p => p.test(text));
+    sectionState[s.key] = found;
+    const row = document.getElementById(`section-row-${s.key}`);
+    if (row) {
+      row.classList.toggle('detected', found);
+      row.querySelector('.section-status').textContent = found ? 'Detected' : 'Not found';
+      row.querySelector('.section-icon').textContent = found ? '✓' : '○';
+    }
+  });
+  updateScore();
+}
+
+function clearAll() {
+  if (mode === 'csat') { setMode('generic'); return; }
+  document.getElementById('changelog-input').value = '';
+  Object.keys(checkState).forEach(k => { checkState[k] = null; });
+  Object.keys(sectionState).forEach(k => { sectionState[k] = false; });
+  document.querySelectorAll('.check-row').forEach(r => r.classList.remove('checked','failed','partial-check'));
+  document.querySelectorAll('.reject-example').forEach(r => r.classList.remove('visible'));
+  document.querySelectorAll('.section-row').forEach(r => {
+    r.classList.remove('detected','partial');
+    r.querySelector('.section-status').textContent = 'Not detected';
+    r.querySelector('.section-icon').textContent = '○';
+  });
+  updateScore();
+}
+
+function setMode(m) {
+  mode = m;
+  document.getElementById('btn-generic').classList.toggle('active', m === 'generic');
+  document.getElementById('btn-csat').classList.toggle('active', m === 'csat');
+  document.getElementById('csat-banner').classList.toggle('visible', m === 'csat');
+  document.getElementById('paste-card').style.display = m === 'csat' ? 'none' : 'block';
+  document.body.classList.toggle('csat-mode', m === 'csat');
+
+  if (m === 'csat') {
+    applyCsatEvaluation();
+  } else {
+    clearAll();
+  }
+}
+
+function applyCsatEvaluation() {
+  // Apply CSAT section states
+  REQUIRED_SECTIONS.forEach(s => {
+    const csatS = CSAT_SECTIONS[s.key];
+    const isDetected = csatS?.detected === true;
+    const isPartial = csatS?.detected === 'partial';
+    sectionState[s.key] = isDetected || isPartial;
+    const row = document.getElementById(`section-row-${s.key}`);
+    if (row) {
+      row.classList.remove('detected','partial');
+      row.classList.add(isDetected ? 'detected' : isPartial ? 'partial' : '');
+      row.querySelector('.section-status').textContent = csatS?.label || 'Not found';
+      row.querySelector('.section-icon').textContent = isDetected ? '✓' : isPartial ? '~' : '○';
+    }
+  });
+
+  // Apply per-check evaluations
+  RUBRIC.forEach((section, si) => {
+    section.checks.forEach((_, ci) => {
+      const id = cid(si, ci);
+      const ev = CSAT_EVIDENCE[id];
+      const row = document.getElementById(`row-${id}`);
+      if (!row) return;
+      row.classList.remove('checked','failed','partial-check');
+      if (ev?.type === 'pass') { checkState[id] = 'pass'; row.classList.add('checked'); }
+      else if (ev?.type === 'fail') { checkState[id] = 'fail'; row.classList.add('failed'); }
+      else if (ev?.type === 'partial') { checkState[id] = 'partial'; row.classList.add('partial-check'); }
+      else if (ev?.type === 'na') { checkState[id] = 'pass'; row.classList.add('checked'); }
+      else { checkState[id] = null; }
+    });
+  });
+
+  // Open all sections in CSAT mode
+  RUBRIC.forEach((_, si) => {
+    document.getElementById(`section-${si}`)?.classList.add('open');
+  });
+
+  updateScore();
+}
+
+function copyReport() {
+  const passed = totalPassed(), failed = totalFailed(), partial = totalPartial();
+  let report = `# ${mode === 'csat' ? 'CSAT Analysis' : 'Changelog'} Quality Review\n\n`;
+  report += `**Score:** ${passed} / 27`;
+  if (mode === 'csat') report += ` (${partial} partial)`;
+  report += `\n**Failed:** ${failed}\n\n`;
+  RUBRIC.forEach((section, si) => {
+    report += `### ${section.id}. ${section.title}\n`;
+    section.checks.forEach((check, ci) => {
+      const state = checkState[cid(si,ci)];
+      const icon = state==='pass'?'[✓]':state==='fail'?'[✗]':state==='partial'?'[~]':'[ ]';
+      report += `- ${icon} ${check}\n`;
+      if (mode === 'csat') {
+        const ev = CSAT_EVIDENCE[cid(si,ci)];
+        if (ev) report += `  → ${ev.text}\n`;
+      }
+    });
+    report += '\n';
+  });
+  navigator.clipboard.writeText(report).then(() => {
+    const btn = document.querySelector('[onclick="copyReport()"]');
+    const orig = btn.textContent;
+    btn.textContent = 'Copied!';
+    setTimeout(() => { btn.textContent = orig; }, 2000);
+  });
+}
+
+// ── BUILD UI ──────────────────────────────────────────────────────────────────
+
+// Required sections
+const sectionChecks = document.getElementById('section-checks');
+REQUIRED_SECTIONS.forEach(s => {
+  sectionState[s.key] = false;
+  const row = document.createElement('div');
+  row.className = 'section-row';
+  row.id = `section-row-${s.key}`;
+  row.innerHTML = `<span class="section-icon">○</span><span class="section-name">${s.label}</span><span class="section-status">Not detected</span>`;
+  sectionChecks.appendChild(row);
+});
+
+// Rubric sections
+const panel = document.getElementById('rubric-panel');
+RUBRIC.forEach((section, si) => {
+  const wrap = document.createElement('div');
+  wrap.className = 'rubric-section' + (si===0?' open':'');
+  wrap.id = `section-${si}`;
+
+  const header = document.createElement('div');
+  header.className = 'rubric-header';
+  header.onclick = () => toggleSection(si);
+  header.innerHTML = `<div class="rubric-num">${section.id}</div><div class="rubric-title">${section.title}</div><div class="rubric-progress" id="progress-${si}">0/${section.checks.length}</div><div class="rubric-chevron">▼</div>`;
+
+  const body = document.createElement('div');
+  body.className = 'rubric-body';
+
+  section.checks.forEach((check, ci) => {
+    const id = cid(si, ci);
+    checkState[id] = null;
+    const ev = CSAT_EVIDENCE[id];
+
+    const row = document.createElement('div');
+    row.className = 'check-row';
+    row.id = `row-${id}`;
+    row.onclick = () => toggleCheck(si, ci);
+
+    const evHtml = ev ? `<div class="csat-evidence ev-${ev.type}"><div class="ev-label">${
+      ev.type==='pass'?'✓ CSAT ANALYSIS PASSES':
+      ev.type==='fail'?'✗ GAP IDENTIFIED':
+      ev.type==='partial'?'~ PARTIAL — NEEDS ATTENTION':
+      'N/A FOR SURVEY ANALYSIS'
+    }</div>${ev.text}</div>` : '';
+
+    row.innerHTML = `
+      <div class="check-box"></div>
+      <div class="check-content">
+        <div class="check-text">${check}</div>
+        ${evHtml}
+      </div>
+      <button class="fail-btn" onclick="markFail(${si},${ci},event)">✗ Fail</button>`;
+    body.appendChild(row);
+  });
+
+  // Reject example
+  const re = document.createElement('div');
+  re.className = 'reject-example';
+  re.id = `reject-${si}`;
+  re.innerHTML = `<div class="reject-label">REJECT EXAMPLE</div>${section.reject}`;
+  body.appendChild(re);
+
+  wrap.appendChild(header); wrap.appendChild(body);
+  panel.appendChild(wrap);
+});
+
+updateScore();
+</script>
+</body>
+</html>
